@@ -69,6 +69,18 @@ public partial class App : Application
         MainWindow = new MainWindow();
         MainWindow.Closed += (_, _) => Log.CloseAndFlush();
         MainWindow.Activate();
+
+        // Quietly fetch an update in the background; it is offered in Settings and applied on restart.
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(20));
+            var updates = GetService<UpdateService>();
+            if (updates.IsInstalled)
+            {
+                var result = await updates.CheckAndDownloadAsync();
+                _logger.LogInformation("Background update check: {State}", result.State);
+            }
+        });
     }
 
     private static IHost BuildHost()
@@ -103,6 +115,7 @@ public partial class App : Application
 
         // Export
         builder.Services.AddSingleton<IExportService, ExportService>();
+        builder.Services.AddSingleton<UpdateService>();
         builder.Services.AddSingleton<ScanPilot.Core.Ocr.IOcrService, ScanPilot.Ocr.WindowsOcrService>();
         builder.Services.AddSingleton<ScanPilot.Import.FileImporter>();
         builder.Services.AddSingleton<ScanPilot.Library.ILibraryService>(sp =>

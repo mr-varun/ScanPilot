@@ -1,0 +1,43 @@
+name: release
+
+# Push a tag like v1.0.0 to build, test and publish the installer + auto-update packages
+# to GitHub Releases. Installed copies of ScanPilot pick up the update automatically.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Test
+        run: dotnet test --solution ScanPilot.slnx -c Release
+
+      - name: Previous release (for small delta updates)
+        continue-on-error: true
+        run: |
+          dotnet tool restore
+          dotnet vpk download github --repoUrl https://github.com/${{ github.repository }} --outputDir artifacts/releases --token ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build installer
+        shell: pwsh
+        run: ./build/release.ps1 -Version "${{ github.ref_name }}"
+
+      - name: Publish GitHub release
+        run: >
+          dotnet vpk upload github
+          --repoUrl https://github.com/${{ github.repository }}
+          --outputDir artifacts/releases
+          --tag ${{ github.ref_name }}
+          --releaseName "ScanPilot ${{ github.ref_name }}"
+          --publish
+          --token ${{ secrets.GITHUB_TOKEN }}

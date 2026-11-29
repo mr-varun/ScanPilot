@@ -23,4 +23,14 @@
     <Copy SourceFiles="@(_TwainX86)" DestinationFiles="@(_TwainX86->'$(OutDir)twain\x86\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(_TwainX64)" DestinationFiles="@(_TwainX64->'$(OutDir)twain\x64\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
+
+  <!-- dotnet publish: the helpers must ship next to the published app too. -->
+  <Target Name="ScanPilotPublishTwainWorkers" AfterTargets="Publish" Condition="'$(OS)' == 'Windows_NT'">
+    <ItemGroup>
+      <_TwainPubX86 Include="$(TwainWorkerBin)x86\$(Configuration)\net472\**\*" Exclude="$(TwainWorkerBin)x86\$(Configuration)\net472\**\*.xml;$(TwainWorkerBin)x86\$(Configuration)\net472\**\*.pdb" />
+      <_TwainPubX64 Include="$(TwainWorkerBin)x64\$(Configuration)\net472\**\*" Exclude="$(TwainWorkerBin)x64\$(Configuration)\net472\**\*.xml;$(TwainWorkerBin)x64\$(Configuration)\net472\**\*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_TwainPubX86)" DestinationFiles="@(_TwainPubX86->'$(PublishDir)twain\x86\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_TwainPubX64)" DestinationFiles="@(_TwainPubX64->'$(PublishDir)twain\x64\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

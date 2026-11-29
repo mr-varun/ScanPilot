@@ -11,9 +11,15 @@
     <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
     <UseWinUI>true</UseWinUI>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets\ScanPilot.ico</ApplicationIcon>
+    <!-- Our own Program.Main runs the installer/updater hooks before WinUI starts. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <!-- Unpackaged + self-contained Windows App SDK: runs with plain `dotnet run`, no MSIX needed during development. -->
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Needed even when unpackaged: without it 'dotnet publish' leaves out ScanPilot.pri and the
+         compiled XAML (.xbf), and the published app fails with "XAML parsing failed". -->
+    <EnableMsixTooling>true</EnableMsixTooling>
   </PropertyGroup>
 
   <!-- Pick a runtime identifier when building from the CLI/solution with AnyCPU. -->
@@ -31,6 +37,11 @@
     <PackageReference Include="Serilog.Extensions.Hosting" />
     <PackageReference Include="Serilog.Sinks.File" />
     <PackageReference Include="QRCoder" />
+    <PackageReference Include="Velopack" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\ScanPilot.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

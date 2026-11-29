@@ -12,10 +12,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ISettingsService _settings;
     private readonly AppPaths _paths;
 
-    public SettingsViewModel(ISettingsService settings, AppPaths paths)
+    public SettingsViewModel(ISettingsService settings, AppPaths paths, ScanPilot.App.Services.UpdateService updates)
     {
         _settings = settings;
         _paths = paths;
+        _updates = updates;
+        UpdateStatus = updates.IsInstalled ? "" : "Updates arrive automatically in the installed version.";
 
         var current = settings.Current;
         ThemeIndex = (int)current.Theme;
@@ -27,7 +29,32 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    public string Version => typeof(App).Assembly.GetName().Version?.ToString(3) ?? "dev";
+    public string Version => _updates.CurrentVersion;
+
+    private readonly ScanPilot.App.Services.UpdateService _updates;
+
+    [ObservableProperty]
+    public partial string UpdateStatus { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsUpdateReady { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsCheckingUpdates { get; set; }
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        IsCheckingUpdates = true;
+        UpdateStatus = "Checking for updates…";
+        var result = await _updates.CheckAndDownloadAsync();
+        UpdateStatus = result.Message;
+        IsUpdateReady = result.State == ScanPilot.App.Services.UpdateState.Ready;
+        IsCheckingUpdates = false;
+    }
+
+    [RelayCommand]
+    private void RestartToUpdate() => _updates.ApplyAndRestart();
 
     /// <summary>Network scanners typed in by IP address (when automatic discovery can't see them).</summary>
     public System.Collections.ObjectModel.ObservableCollection<string> NetworkScanners { get; } = [];

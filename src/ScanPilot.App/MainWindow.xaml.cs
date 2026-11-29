@@ -23,6 +23,11 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
 
         SizeAndCenter(1200, 800);
+        var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "ScanPilot.ico");
+        if (File.Exists(icon))
+        {
+            AppWindow.SetIcon(icon);
+        }
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.PreferredMinimumWidth = 820;

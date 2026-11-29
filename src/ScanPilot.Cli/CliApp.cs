@@ -14,7 +14,7 @@ using ScanPilot.Imaging;
 namespace ScanPilot.Cli;
 
 /// <summary>
-/// scanpilot list | scanpilot scan [options] — scanning from batch files, scripts and other programs,
+/// scanpilot-cli list | scanpilot-cli scan [options] — scanning from batch files, scripts and other programs,
 /// with the same drivers, presets and file size control as the app.
 /// </summary>
 public static class CliApp
@@ -27,9 +27,9 @@ public static class CliApp
     public const string Help = """
         ScanPilot command line
 
-          scanpilot list                     Show scanners (number, kind, name)
-          scanpilot presets                  Show presets you can use with --preset
-          scanpilot scan [options]           Scan and save
+          scanpilot-cli list                   Show scanners (number, kind, name)
+          scanpilot-cli presets                Show presets you can use with --preset
+          scanpilot-cli scan [options]         Scan and save
 
         Scan options (all optional):
           --scanner <number|text>   Scanner from 'list' (default: the last one used in the app)
@@ -46,7 +46,7 @@ public static class CliApp
           --test                    Include the virtual test scanner
 
         Exit codes: 0 ok, 1 wrong options, 2 scanner/save problem, 3 nothing scanned.
-        Example:  scanpilot scan --preset receipt --source feeder --out D:\Scans
+        Example:  scanpilot-cli scan --preset receipt --source feeder --out D:\Scans
         """;
 
     public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, AppPaths paths, bool includeTestScanner, CancellationToken ct = default)
@@ -65,7 +65,7 @@ public static class CliApp
         catch (FormatException ex)
         {
             await error.WriteLineAsync(ex.Message);
-            await error.WriteLineAsync("Run 'scanpilot --help' to see the options.");
+            await error.WriteLineAsync("Run 'scanpilot-cli --help' to see the options.");
             return UsageError;
         }
 
@@ -134,13 +134,13 @@ public static class CliApp
         CancellationToken ct)
     {
         var preset = options.Preset is null ? null : presets.Find(options.Preset)
-            ?? throw new ScannerException($"No preset called '{options.Preset}'. Run 'scanpilot presets' to see them.");
+            ?? throw new ScannerException($"No preset called '{options.Preset}'. Run 'scanpilot-cli presets' to see them.");
 
         var devices = await scanners.DiscoverAsync(ct);
         var scanner = PickScanner(devices, options.Scanner, settings.Current.LastScannerId)
             ?? throw new ScannerException(devices.Count == 0
                 ? "No scanners found. Check the scanner is on and connected."
-                : $"No scanner matches '{options.Scanner}'. Run 'scanpilot list'.");
+                : $"No scanner matches '{options.Scanner}'. Run 'scanpilot-cli list'.");
 
         var scan = (preset?.Scan ?? new ScanSettings()) with
         {

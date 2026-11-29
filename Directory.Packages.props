@@ -25,6 +25,8 @@
     <!-- Library + phone pairing -->
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
+    <!-- Installer + auto-update -->
+    <PackageVersion Include="Velopack" Version="1.2.161" />
     <!-- Tests -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>

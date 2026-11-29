@@ -76,7 +76,7 @@ Goal: **replace the "scan through Photoshop 7.0" workflow** with one tool that s
 | M3 | MVP | Preview + multi-area scan (auto-detect), passport photo print sheets, custom presets, eSCL network scanners (auto + by IP) | ✅ Done |
 | M4 | Enhance + edit | Straighten (auto-deskew), auto-crop, Adjust panel with live preview (brightness, contrast, color, sharpen, gray, B&W, whiten paper, Auto), blank-page removal, OCR copy text + searchable PDF (Windows OCR) | ✅ Done |
 | M5 | Power features | Library with full-text search inside scans, phone as scanner (QR + local upload page), import PDF/images/TIFF (merge PDFs), command line `scanpilot` | ✅ Done |
-| M6 | Release | Self-contained installer with auto-update (Velopack), release CI, docs | Next |
+| M6 | Release | Self-contained installer + portable zip with auto-update (Velopack, GitHub Releases), app icon, release workflow on version tags, README user guide | ✅ Done |
 
 TWAIN moved ahead of the MVP because today's workflow uses Photoshop 7.0 (File → Import → TWAIN),
 so the scanner most likely ships a 32-bit TWAIN driver.

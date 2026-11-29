@@ -65,17 +65,17 @@ public sealed class CliTests : IDisposable
     public async Task Unknown_preset_and_scanner_are_reported()
     {
         Assert.Equal(CliApp.ScanError, await Run("scan", "--preset", "nope"));
-        Assert.Contains("scanpilot presets", _err.ToString());
+        Assert.Contains("scanpilot-cli presets", _err.ToString());
 
         Assert.Equal(CliApp.ScanError, await Run("scan", "--scanner", "Epson 9999"));
-        Assert.Contains("scanpilot list", _err.ToString());
+        Assert.Contains("scanpilot-cli list", _err.ToString());
     }
 
     [Fact]
     public async Task Help_lists_commands()
     {
         Assert.Equal(CliApp.Ok, await Run("--help"));
-        Assert.Contains("scanpilot scan", _out.ToString());
+        Assert.Contains("scanpilot-cli scan", _out.ToString());
     }
 
     [Fact]
