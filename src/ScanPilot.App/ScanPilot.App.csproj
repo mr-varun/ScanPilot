@@ -30,6 +30,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Serilog.Extensions.Hosting" />
     <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
 
   <ItemGroup>
@@ -39,6 +40,8 @@
     <ProjectReference Include="..\ScanPilot.Drivers.Twain\ScanPilot.Drivers.Twain.csproj" />
     <ProjectReference Include="..\ScanPilot.Drivers.Escl\ScanPilot.Drivers.Escl.csproj" />
     <ProjectReference Include="..\ScanPilot.Ocr\ScanPilot.Ocr.csproj" />
+    <ProjectReference Include="..\ScanPilot.Import\ScanPilot.Import.csproj" />
+    <ProjectReference Include="..\ScanPilot.Library\ScanPilot.Library.csproj" />
     <ProjectReference Include="..\ScanPilot.Imaging\ScanPilot.Imaging.csproj" />
     <ProjectReference Include="..\ScanPilot.Export\ScanPilot.Export.csproj" />
   </ItemGroup>

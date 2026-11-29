@@ -22,6 +22,9 @@
     <PackageVersion Include="NTwain" Version="3.7.6" />
     <PackageVersion Include="System.Text.Json" Version="10.0.15" />
     <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
+    <!-- Library + phone pairing -->
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageVersion Include="QRCoder" Version="1.9.0" />
     <!-- Tests -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>

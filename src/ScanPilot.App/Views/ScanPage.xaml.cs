@@ -42,6 +42,32 @@ public sealed partial class ScanPage : Page
 
     private void ClearAreas_Click(object sender, RoutedEventArgs e) => AreaEditor.ClearAreas();
 
+    private async void Import_Click(object sender, RoutedEventArgs e) =>
+        await SafeUi.RunAsync(
+            async () =>
+            {
+                var picker = new Windows.Storage.Pickers.FileOpenPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary };
+                foreach (var ext in ScanPilot.Import.FileImporter.Extensions)
+                {
+                    picker.FileTypeFilter.Add(ext);
+                }
+
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, App.Current.MainWindow!.Handle);
+                var files = await picker.PickMultipleFilesAsync();
+                if (files.Count > 0)
+                {
+                    await ViewModel.ImportFilesAsync(files.Select(f => f.Path).ToList());
+                }
+            },
+            Notice.ShowError,
+            "import the files");
+
+    private async void Phone_Click(object sender, RoutedEventArgs e) =>
+        await SafeUi.RunAsync(
+            () => PhoneDialog.ShowAsync(XamlRoot, path => ViewModel.ImportFilesAsync([path])),
+            Notice.ShowError,
+            "start phone scanning");
+
     private async void SaveAsPreset_Click(object sender, RoutedEventArgs e) =>
         await SafeUi.RunAsync(
             async () =>

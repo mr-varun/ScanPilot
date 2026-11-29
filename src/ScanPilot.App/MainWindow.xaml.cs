@@ -76,7 +76,7 @@ public sealed partial class MainWindow : Window
                 ContentFrame.Navigate(typeof(EditorPage), null, transition);
                 break;
             case "library":
-                ContentFrame.Navigate(typeof(PlaceholderPage), PlaceholderInfo.Library, transition);
+                ContentFrame.Navigate(typeof(LibraryPage), null, transition);
                 break;
             case "presets":
                 ContentFrame.Navigate(typeof(PresetsPage), null, transition);

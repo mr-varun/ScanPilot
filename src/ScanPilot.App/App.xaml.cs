@@ -104,6 +104,10 @@ public partial class App : Application
         // Export
         builder.Services.AddSingleton<IExportService, ExportService>();
         builder.Services.AddSingleton<ScanPilot.Core.Ocr.IOcrService, ScanPilot.Ocr.WindowsOcrService>();
+        builder.Services.AddSingleton<ScanPilot.Import.FileImporter>();
+        builder.Services.AddSingleton<ScanPilot.Library.ILibraryService>(sp =>
+            new ScanPilot.Library.LibraryService(paths.LibraryDatabase, sp.GetRequiredService<ILogger<ScanPilot.Library.LibraryService>>()));
+        builder.Services.AddSingleton<LibraryViewModel>();
         builder.Services.AddSingleton<SaveFlow>();
 
         // Shared pages + ViewModels (Scan and Editor keep their state while you switch pages)

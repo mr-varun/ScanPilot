@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ScanPilot.App.Views.LibraryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:ScanPilot.App.Views"
+    xmlns:vm="using:ScanPilot.App.ViewModels">
+
+    <Grid Padding="24,8,24,24" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Library" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Summary, Mode=OneWay}" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
+
+        <TextBox Grid.Row="1" MaxWidth="560" HorizontalAlignment="Left" Width="560"
+                 PlaceholderText="Search by name or by any word inside the scans (e.g. invoice 4821)"
+                 Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 AutomationProperties.Name="Search library" />
+
+        <GridView Grid.Row="2" ItemsSource="{x:Bind ViewModel.Items}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="Item_Click"
+                  Visibility="{x:Bind views:BindHelpers.CollapsedWhen(ViewModel.IsEmpty), Mode=OneWay}" AutomationProperties.Name="Documents">
+            <GridView.ItemTemplate>
+                <DataTemplate x:DataType="vm:LibraryItem">
+                    <Grid Width="320" Padding="10" ColumnSpacing="12" ToolTipService.ToolTip="Click to open">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Height="96" CornerRadius="4" Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                            <Image Source="{x:Bind Thumbnail}" Stretch="Uniform" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind Details}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Button Tag="{x:Bind}" Click="Folder_Click" ToolTipService.ToolTip="Show in folder" AutomationProperties.Name="Show in folder">
+                                    <FontIcon Glyph="&#xE838;" FontSize="12" />
+                                </Button>
+                                <Button Tag="{x:Bind}" Click="Remove_Click" ToolTipService.ToolTip="Remove from library (the file stays)" AutomationProperties.Name="Remove from library">
+                                    <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </GridView.ItemTemplate>
+        </GridView>
+
+        <StackPanel Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="400"
+                    Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.IsEmpty), Mode=OneWay}">
+            <FontIcon Glyph="&#xE8F1;" FontSize="48" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+            <TextBlock Text="Nothing here yet" HorizontalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock TextAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="Everything you save with ScanPilot shows up here. ScanPilot also reads the text inside your scans, so you can find a document by any word in it." />
+        </StackPanel>
+    </Grid>
+</Page>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RootNamespace>ScanPilot.Cli</RootNamespace>
+    <AssemblyName>scanpilot</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ScanPilot.Core\ScanPilot.Core.csproj" />
+    <ProjectReference Include="..\ScanPilot.Imaging\ScanPilot.Imaging.csproj" />
+    <ProjectReference Include="..\ScanPilot.Export\ScanPilot.Export.csproj" />
+    <ProjectReference Include="..\ScanPilot.Ocr\ScanPilot.Ocr.csproj" />
+    <ProjectReference Include="..\ScanPilot.Drivers.Virtual\ScanPilot.Drivers.Virtual.csproj" />
+    <ProjectReference Include="..\ScanPilot.Drivers.Wia\ScanPilot.Drivers.Wia.csproj" />
+    <ProjectReference Include="..\ScanPilot.Drivers.Twain\ScanPilot.Drivers.Twain.csproj" />
+    <ProjectReference Include="..\ScanPilot.Drivers.Escl\ScanPilot.Drivers.Escl.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScanPilot.Core.Tests" />
+  </ItemGroup>
+
+  <Import Project="..\..\build\TwainWorker.targets" />
+</Project>

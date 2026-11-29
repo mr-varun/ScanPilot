@@ -14,6 +14,12 @@ public sealed class AppPaths(string rootFolder)
 
     public string SettingsFile => Path.Combine(RootFolder, "settings.json");
 
+    public string LibraryDatabase => Path.Combine(RootFolder, "Library", "library.db");
+
+    public string ThumbnailsFolder => Path.Combine(RootFolder, "Library", "Thumbnails");
+
+    public string PhoneInboxFolder => Path.Combine(RootFolder, "PhoneInbox");
+
     public static string DefaultOutputFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ScanPilot");
 }

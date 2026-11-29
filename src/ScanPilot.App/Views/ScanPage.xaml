@@ -137,6 +137,22 @@
                         Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.ScanCommand.IsRunning), Mode=OneWay}" />
                 </Grid>
 
+                <!-- Other ways to get pages in -->
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button HorizontalAlignment="Stretch" Click="Import_Click" AutomationProperties.Name="Import files"
+                            ToolTipService.ToolTip="Open PDFs, photos or TIFF files as pages (also to merge PDFs)">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8E5;" FontSize="14" /><TextBlock Text="Import files" /></StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" HorizontalAlignment="Stretch" Click="Phone_Click" AutomationProperties.Name="Use phone"
+                            ToolTipService.ToolTip="Use your phone's camera as a scanner (same Wi-Fi)">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8EA;" FontSize="14" /><TextBlock Text="Use phone" /></StackPanel>
+                    </Button>
+                </Grid>
+
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ProgressRing Width="16" Height="16" Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.IsBusy), Mode=OneWay}" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
                     <TextBlock Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" TextWrapping="Wrap"

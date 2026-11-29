@@ -451,6 +451,44 @@ public sealed partial class ScanViewModel : ObservableObject
         StatusText = "Pages cleared";
     }
 
+    /// <summary>Adds existing files (PDF pages, photos, TIFF frames) as pages; used by Import and Phone.</summary>
+    public async Task ImportFilesAsync(IReadOnlyList<string> paths)
+    {
+        var importer = App.GetService<ScanPilot.Import.FileImporter>();
+        var added = 0;
+        IsBusy = true;
+        try
+        {
+            foreach (var path in paths)
+            {
+                StatusText = $"Importing {Path.GetFileName(path)}…";
+                foreach (var page in await importer.ImportAsync(path, Workspace.Session))
+                {
+                    Workspace.Add(page);
+                    added++;
+                }
+            }
+
+            IsPreviewVisible = false;
+            StatusText = added == 1 ? "Imported 1 page" : $"Imported {added} pages";
+        }
+        catch (ScannerException ex)
+        {
+            ErrorMessage = ex.Message;
+            StatusText = added > 0 ? $"Imported {added} pages, then stopped" : "Import failed";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Import failed");
+            ErrorMessage = "Could not import the file. Details were saved to the log file.";
+            StatusText = "Import failed";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     /// <summary>Drops pages with nothing on them (backs of one-sided sheets in a duplex batch).</summary>
     [RelayCommand(CanExecute = nameof(HasPages))]
     private async Task RemoveBlankPagesAsync()
