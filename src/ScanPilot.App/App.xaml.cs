@@ -1,0 +1,92 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
+using ScanPilot.App.ViewModels;
+using ScanPilot.Core;
+using ScanPilot.Core.Scanning;
+using ScanPilot.Core.Settings;
+using ScanPilot.Drivers.Virtual;
+using Serilog;
+
+namespace ScanPilot.App;
+
+public partial class App : Application
+{
+    private readonly IHost _host;
+    private readonly ILogger<App> _logger;
+
+    public App()
+    {
+        InitializeComponent();
+        _host = BuildHost();
+        _logger = GetService<ILogger<App>>();
+
+        UnhandledException += (_, e) =>
+        {
+            _logger.LogCritical(e.Exception, "Unhandled UI exception");
+            Log.CloseAndFlush();
+        };
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            _logger.LogError(e.Exception, "Unobserved task exception");
+            e.SetObserved();
+        };
+    }
+
+    public static new App Current => (App)Application.Current;
+
+    public MainWindow? MainWindow { get; private set; }
+
+    public static T GetService<T>()
+        where T : notnull => Current._host.Services.GetRequiredService<T>();
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        _logger.LogInformation("ScanPilot {Version} starting on {Os}", typeof(App).Assembly.GetName().Version, Environment.OSVersion);
+
+        // Remove working folders left behind by crashes or old runs.
+        _ = Task.Run(() =>
+        {
+            var removed = GetService<IScanSessionStore>().CleanupOldSessions(TimeSpan.FromDays(2));
+            if (removed > 0)
+            {
+                _logger.LogInformation("Removed {Count} old session folder(s)", removed);
+            }
+        });
+
+        MainWindow = new MainWindow();
+        MainWindow.Closed += (_, _) => Log.CloseAndFlush();
+        MainWindow.Activate();
+    }
+
+    private static IHost BuildHost()
+    {
+        var paths = AppPaths.Default;
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+
+        builder.Services.AddSerilog(config => config
+            .MinimumLevel.Debug()
+            .Enrich.FromLogContext()
+            .WriteTo.File(
+                Path.Combine(paths.LogsFolder, "scanpilot-.log"),
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 14,
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}"));
+
+        // Core
+        builder.Services.AddSingleton(paths);
+        builder.Services.AddSingleton<ISettingsService, JsonSettingsService>();
+        builder.Services.AddSingleton<IScanSessionStore, ScanSessionStore>();
+        builder.Services.AddSingleton<IScannerService, ScannerService>();
+
+        // Scanner drivers (WIA, eSCL, TWAIN come in M1+)
+        builder.Services.AddSingleton<IScannerDriver>(_ => new VirtualScannerDriver());
+
+        // ViewModels: Scan keeps its pages while you move between pages.
+        builder.Services.AddSingleton<ScanViewModel>();
+        builder.Services.AddTransient<SettingsViewModel>();
+
+        return builder.Build();
+    }
+}

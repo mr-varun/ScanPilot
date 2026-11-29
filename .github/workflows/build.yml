@@ -1,0 +1,28 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore ScanPilot.slnx
+
+      - name: Build
+        run: dotnet build ScanPilot.slnx --no-restore -c Release
+
+      - name: Test
+        run: dotnet test --solution ScanPilot.slnx --no-build -c Release

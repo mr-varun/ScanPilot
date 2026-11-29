@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ScanPilot.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer Padding="24,8,24,24">
+        <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" />
+
+            <!-- Appearance -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Appearance" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <RadioButtons SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}">
+                        <x:String>Use Windows setting</x:String>
+                        <x:String>Light</x:String>
+                        <x:String>Dark</x:String>
+                    </RadioButtons>
+                </StackPanel>
+            </Border>
+
+            <!-- Saving -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Save scans to" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{x:Bind ViewModel.OutputFolder, Mode=TwoWay}" />
+                        <Button Grid.Column="1" Content="Browse…" Command="{x:Bind ViewModel.BrowseOutputFolderCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Developer -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Testing" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <ToggleSwitch
+                        Header="Show the virtual test scanner"
+                        IsOn="{x:Bind ViewModel.ShowVirtualScanner, Mode=TwoWay}"
+                        OnContent="Shown" OffContent="Hidden" />
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="A pretend scanner that makes sample pages. Useful to try ScanPilot without a real scanner." />
+                </StackPanel>
+            </Border>
+
+            <!-- About -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="About" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock>
+                        <Run Text="ScanPilot" FontWeight="SemiBold" />
+                        <Run Text="{x:Bind ViewModel.Version}" />
+                        <Run Text="· free and open source (MIT)" />
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Open logs" Command="{x:Bind ViewModel.OpenLogsFolderCommand}" />
+                        <Button Content="Open app data folder" Command="{x:Bind ViewModel.OpenAppDataFolderCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
