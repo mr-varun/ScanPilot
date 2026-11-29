@@ -32,6 +32,17 @@ public sealed class ScannerServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Failing_capability_probe_falls_back_to_discovery_capabilities()
+    {
+        var service = Create(new ThrowingDriver());
+        var device = VirtualScannerDriver.Device with { Kind = ScannerKind.Wia };
+
+        var caps = await service.GetCapabilitiesAsync(device, TestContext.Current.CancellationToken);
+
+        Assert.Same(device.Capabilities, caps);
+    }
+
+    [Fact]
     public async Task Scanning_with_no_matching_driver_throws_friendly_error()
     {
         var service = Create(new VirtualScannerDriver());
@@ -56,6 +67,9 @@ public sealed class ScannerServiceTests : IDisposable
         public Task<IReadOnlyList<ScannerInfo>> DiscoverAsync(CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("driver exploded");
 
+        public Task<ScannerCapabilities> GetCapabilitiesAsync(ScannerInfo s, CancellationToken c = default) =>
+            throw new InvalidOperationException("caps exploded");
+
         public IAsyncEnumerable<ScannedPage> ScanAsync(ScannerInfo s, ScanSettings o, ScanSession x, CancellationToken c = default) =>
             throw new NotSupportedException();
     }
@@ -66,6 +80,9 @@ public sealed class ScannerServiceTests : IDisposable
 
         public Task<IReadOnlyList<ScannerInfo>> DiscoverAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ScannerInfo>>([device]);
+
+        public Task<ScannerCapabilities> GetCapabilitiesAsync(ScannerInfo s, CancellationToken c = default) =>
+            Task.FromResult(device.Capabilities);
 
         public IAsyncEnumerable<ScannedPage> ScanAsync(ScannerInfo s, ScanSettings o, ScanSession x, CancellationToken c = default) =>
             throw new NotSupportedException();

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ScanPilot.App.Views.EditorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:ScanPilot.App.Views"
+    xmlns:vm="using:ScanPilot.App.ViewModels"
+    xmlns:controls="using:ScanPilot.App.Controls"
+    xmlns:editing="using:ScanPilot.Core.Editing"
+    NavigationCacheMode="Required">
+
+    <Grid Padding="24,8,24,24" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Editor" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.CurrentTitle, Mode=OneWay}" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
+
+        <!-- Toolbar -->
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Normal tools -->
+            <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.IsNotCropping), Mode=OneWay}">
+                <Button Command="{x:Bind ViewModel.StartCropCommand}" AutomationProperties.Name="Crop">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7A8;" FontSize="14" /><TextBlock Text="Crop" /></StackPanel>
+                </Button>
+                <Button Command="{x:Bind ViewModel.RotateLeftCommand}" ToolTipService.ToolTip="Rotate left" AutomationProperties.Name="Rotate left">
+                    <FontIcon Glyph="&#xE7AD;" FontSize="14" />
+                </Button>
+                <Button Command="{x:Bind ViewModel.RotateRightCommand}" ToolTipService.ToolTip="Rotate right" AutomationProperties.Name="Rotate right">
+                    <FontIcon Glyph="&#xE7AD;" FontSize="14" RenderTransformOrigin="0.5,0.5">
+                        <FontIcon.RenderTransform><ScaleTransform ScaleX="-1" /></FontIcon.RenderTransform>
+                    </FontIcon>
+                </Button>
+                <Button Command="{x:Bind ViewModel.UndoCommand}" ToolTipService.ToolTip="Undo last change on this page" AutomationProperties.Name="Undo">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7A7;" FontSize="14" /><TextBlock Text="Undo" /></StackPanel>
+                </Button>
+                <Button Command="{x:Bind ViewModel.DeletePageCommand}" ToolTipService.ToolTip="Delete this page" AutomationProperties.Name="Delete page">
+                    <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                </Button>
+                <ProgressRing Width="18" Height="18" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+            </StackPanel>
+
+            <!-- Crop mode tools -->
+            <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.IsCropping), Mode=OneWay}">
+                <ComboBox MinWidth="240" ItemsSource="{x:Bind ViewModel.Aspects}" SelectedItem="{x:Bind ViewModel.SelectedAspect, Mode=TwoWay}"
+                          AutomationProperties.Name="Crop shape" />
+                <Button Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ApplyCropCommand}" AutomationProperties.Name="Apply crop">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE73E;" FontSize="14" /><TextBlock Text="Apply crop" /></StackPanel>
+                </Button>
+                <Button Content="Cancel" Command="{x:Bind ViewModel.CancelCropCommand}" />
+            </StackPanel>
+
+            <Button Grid.Column="1" Style="{StaticResource AccentButtonStyle}" Click="Save_Click" IsEnabled="{x:Bind ViewModel.HasCurrent, Mode=OneWay}"
+                    AutomationProperties.Name="Save">
+                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74E;" FontSize="14" /><TextBlock Text="Save…" /></StackPanel>
+            </Button>
+        </Grid>
+
+        <InfoBar Grid.Row="2" IsOpen="{x:Bind ViewModel.Notice.IsOpen, Mode=TwoWay}" Title="{x:Bind ViewModel.Notice.Title, Mode=OneWay}"
+                 Message="{x:Bind ViewModel.Notice.Message, Mode=OneWay}" Severity="{x:Bind ViewModel.Notice.Severity, Mode=OneWay}">
+            <InfoBar.ActionButton>
+                <Button Content="Show in folder" Command="{x:Bind ViewModel.Notice.ShowInFolderCommand}"
+                        Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.Notice.HasFile), Mode=OneWay}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <Grid Grid.Row="3" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Page strip -->
+            <ListView ItemsSource="{x:Bind ViewModel.Workspace.Pages}" SelectedItem="{x:Bind ViewModel.Workspace.Current, Mode=TwoWay}"
+                      SelectionMode="Single" CanReorderItems="True" AllowDrop="True" Padding="0" AutomationProperties.Name="Pages">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PageItem">
+                        <StackPanel Padding="0,8" Spacing="4">
+                            <Border Height="150" CornerRadius="4" Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="Uniform" />
+                            </Border>
+                            <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <!-- Big preview with crop frame -->
+            <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" Padding="16">
+                <Grid>
+                    <controls:CropCanvas x:Name="Canvas" />
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="360"
+                                Visibility="{x:Bind views:BindHelpers.CollapsedWhen(ViewModel.HasCurrent), Mode=OneWay}">
+                        <FontIcon Glyph="&#xE70F;" FontSize="48" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <TextBlock Text="Nothing to edit yet" HorizontalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <TextBlock Text="Scan a page first, then open it here to crop, rotate and save it the way you need."
+                                   TextAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

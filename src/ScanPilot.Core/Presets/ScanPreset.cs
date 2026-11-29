@@ -37,6 +37,12 @@ public sealed record FileSizeRule
     /// <summary>Downscale to this DPI on export (null = keep scan DPI).</summary>
     public int? MaxExportDpi { get; init; }
 
+    /// <summary>
+    /// When hitting a target size, only lower JPEG quality and never shrink the image
+    /// (needed when a form demands exact pixel dimensions).
+    /// </summary>
+    public bool KeepPixelSize { get; init; }
+
     public int JpegQuality => JpegQualityOverride ?? Mode switch
     {
         SizeMode.Original => 100,
@@ -45,6 +51,31 @@ public sealed record FileSizeRule
         SizeMode.Small => 55,
         SizeMode.TargetSize => 75, // starting point; the exporter lowers it as needed
         _ => 75,
+    };
+
+    /// <summary>DPI cap applied on export: explicit override, else a sensible default per mode.</summary>
+    public int? EffectiveMaxDpi => MaxExportDpi ?? Mode switch
+    {
+        SizeMode.Small => 150,
+        SizeMode.Balanced => 300,
+        _ => null,
+    };
+
+    /// <summary>Lossless output (PNG inside PDFs, no JPEG artifacts).</summary>
+    public bool IsLossless => Mode == SizeMode.Original;
+
+    public string Describe() => Mode switch
+    {
+        SizeMode.TargetSize when MaxBytes is { } max => $"Max {FormatBytes(max)}",
+        SizeMode.Original => "Original quality",
+        _ => $"{Mode} quality",
+    };
+
+    public static string FormatBytes(long bytes) => bytes switch
+    {
+        >= 1024 * 1024 => $"{bytes / (1024d * 1024):0.##} MB",
+        >= 1024 => $"{bytes / 1024d:0.#} KB",
+        _ => $"{bytes} B",
     };
 
     public static FileSizeRule Target(long maxBytes) => new() { Mode = SizeMode.TargetSize, MaxBytes = maxBytes };

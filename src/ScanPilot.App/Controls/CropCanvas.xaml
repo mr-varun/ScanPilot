@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="ScanPilot.App.Controls.CropCanvas"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <Image x:Name="PreviewImage" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+               SizeChanged="PreviewImage_SizeChanged" />
+
+        <Canvas x:Name="Overlay" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent"
+                PointerPressed="Overlay_PointerPressed" PointerMoved="Overlay_PointerMoved"
+                PointerReleased="Overlay_PointerReleased" PointerCaptureLost="Overlay_PointerCaptureLost">
+            <Path x:Name="Shade" Fill="#99000000" IsHitTestVisible="False">
+                <Path.Data>
+                    <GeometryGroup FillRule="EvenOdd">
+                        <RectangleGeometry x:Name="ShadeOuter" />
+                        <RectangleGeometry x:Name="ShadeInner" />
+                    </GeometryGroup>
+                </Path.Data>
+            </Path>
+            <Rectangle x:Name="Frame" Stroke="White" StrokeThickness="2" IsHitTestVisible="False" />
+            <Rectangle x:Name="FrameAccent" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="1" StrokeDashArray="4,4" IsHitTestVisible="False" />
+            <!-- Rule-of-thirds guides help line up faces in passport photos -->
+            <Line x:Name="GuideV1" Stroke="#80FFFFFF" StrokeThickness="1" IsHitTestVisible="False" />
+            <Line x:Name="GuideV2" Stroke="#80FFFFFF" StrokeThickness="1" IsHitTestVisible="False" />
+            <Line x:Name="GuideH1" Stroke="#80FFFFFF" StrokeThickness="1" IsHitTestVisible="False" />
+            <Line x:Name="GuideH2" Stroke="#80FFFFFF" StrokeThickness="1" IsHitTestVisible="False" />
+            <Ellipse x:Name="Handle0" Width="16" Height="16" Fill="White" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" IsHitTestVisible="False" />
+            <Ellipse x:Name="Handle1" Width="16" Height="16" Fill="White" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" IsHitTestVisible="False" />
+            <Ellipse x:Name="Handle2" Width="16" Height="16" Fill="White" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" IsHitTestVisible="False" />
+            <Ellipse x:Name="Handle3" Width="16" Height="16" Fill="White" Stroke="{ThemeResource AccentFillColorDefaultBrush}" StrokeThickness="2" IsHitTestVisible="False" />
+        </Canvas>
+    </Grid>
+</UserControl>

@@ -8,6 +8,9 @@ public interface IScannerService
     /// <summary>Asks every registered driver for devices. A failing driver is logged and skipped.</summary>
     Task<IReadOnlyList<ScannerInfo>> DiscoverAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Real capabilities of the device; falls back to <see cref="ScannerInfo.Capabilities"/> on failure.</summary>
+    Task<ScannerCapabilities> GetCapabilitiesAsync(ScannerInfo scanner, CancellationToken cancellationToken = default);
+
     IAsyncEnumerable<ScannedPage> ScanAsync(
         ScannerInfo scanner,
         ScanSettings settings,
@@ -32,14 +35,30 @@ public sealed class ScannerService(IEnumerable<IScannerDriver> drivers, ILogger<
             .ToList();
     }
 
+    public async Task<ScannerCapabilities> GetCapabilitiesAsync(ScannerInfo scanner, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await DriverFor(scanner).GetCapabilitiesAsync(scanner, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not read capabilities of {Scanner}; using defaults", scanner.Name);
+            return scanner.Capabilities;
+        }
+    }
+
     public async IAsyncEnumerable<ScannedPage> ScanAsync(
         ScannerInfo scanner,
         ScanSettings settings,
         ScanSession session,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var driver = _drivers.FirstOrDefault(d => d.Kind == scanner.Kind)
-            ?? throw new ScannerException($"No driver is available for {scanner.Kind} scanners.");
+        var driver = DriverFor(scanner);
 
         logger.LogInformation("Scan started on {Scanner} ({Kind}) with {@Settings}", scanner.Name, scanner.Kind, settings);
         var count = 0;
@@ -51,6 +70,10 @@ public sealed class ScannerService(IEnumerable<IScannerDriver> drivers, ILogger<
 
         logger.LogInformation("Scan finished on {Scanner}: {Count} page(s)", scanner.Name, count);
     }
+
+    private IScannerDriver DriverFor(ScannerInfo scanner) =>
+        _drivers.FirstOrDefault(d => d.Kind == scanner.Kind)
+        ?? throw new ScannerException($"No driver is available for {scanner.Kind} scanners.");
 
     private async Task<IReadOnlyList<ScannerInfo>> DiscoverSafeAsync(IScannerDriver driver, CancellationToken ct)
     {

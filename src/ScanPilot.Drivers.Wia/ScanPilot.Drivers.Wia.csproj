@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>ScanPilot.Drivers.Wia</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ScanPilot.Core\ScanPilot.Core.csproj" />
+    <ProjectReference Include="..\ScanPilot.Imaging\ScanPilot.Imaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScanPilot.Core.Tests" />
+  </ItemGroup>
+</Project>

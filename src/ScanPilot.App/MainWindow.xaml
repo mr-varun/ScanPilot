@@ -38,7 +38,7 @@
                         <FontIcon Glyph="&#xE8FE;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Editor" Tag="editor">
+                <NavigationViewItem x:Name="EditorNavItem" Content="Editor" Tag="editor">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE70F;" />
                     </NavigationViewItem.Icon>

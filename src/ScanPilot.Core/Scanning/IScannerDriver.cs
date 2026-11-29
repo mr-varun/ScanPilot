@@ -8,7 +8,11 @@ public interface IScannerDriver
 {
     ScannerKind Kind { get; }
 
+    /// <summary>Lists devices quickly. Capabilities may be defaults; call <see cref="GetCapabilitiesAsync"/> for real ones.</summary>
     Task<IReadOnlyList<ScannerInfo>> DiscoverAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Talks to the device to learn what it really supports (may wake it up, so it is done on selection).</summary>
+    Task<ScannerCapabilities> GetCapabilitiesAsync(ScannerInfo scanner, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Acquires pages one by one. Each page is written into <paramref name="session"/>'s folder

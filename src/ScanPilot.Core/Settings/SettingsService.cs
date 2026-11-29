@@ -20,6 +20,20 @@ public sealed record AppSettings
 
     /// <summary>Show the built-in virtual test scanner in the device list.</summary>
     public bool ShowVirtualScanner { get; init; } = true;
+
+    /// <summary>Last choices in the Save dialog, so repeated jobs (e.g. passport photos) are one click.</summary>
+    public SaveOptions LastSave { get; init; } = new();
+}
+
+public sealed record SaveOptions
+{
+    public Presets.OutputFormat Format { get; init; } = Presets.OutputFormat.Pdf;
+    public Presets.SizeMode SizeMode { get; init; } = Presets.SizeMode.Balanced;
+    public int TargetKb { get; init; } = 200;
+    public bool UseExactPixelSize { get; init; }
+    public int ExactWidth { get; init; } = 200;
+    public int ExactHeight { get; init; } = 230;
+    public string FileNameTemplate { get; init; } = "Scan_{date}_{counter}";
 }
 
 public interface ISettingsService

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using ScanPilot.App.Services;
 using ScanPilot.Core.Presets;
 using ScanPilot.Core.Scanning;
 using ScanPilot.Core.Settings;
@@ -12,32 +13,25 @@ namespace ScanPilot.App.ViewModels;
 public sealed partial class ScanViewModel : ObservableObject
 {
     private readonly IScannerService _scanners;
-    private readonly IScanSessionStore _sessions;
     private readonly ISettingsService _settings;
     private readonly ILogger<ScanViewModel> _logger;
-    private ScanSession? _session;
     private bool _initialized;
-    private bool _applyingPreset;
+    private CancellationTokenSource? _capabilitiesCts;
 
     public ScanViewModel(
         IScannerService scanners,
-        IScanSessionStore sessions,
+        DocumentWorkspace workspace,
         ISettingsService settings,
         ILogger<ScanViewModel> logger)
     {
         _scanners = scanners;
-        _sessions = sessions;
+        Workspace = workspace;
         _settings = settings;
         _logger = logger;
 
         SelectedPageSize = PageSize.A4;
         StatusText = "";
-        Pages.CollectionChanged += (_, _) =>
-        {
-            OnPropertyChanged(nameof(HasPages));
-            OnPropertyChanged(nameof(PageCountText));
-            ClearPagesCommand.NotifyCanExecuteChanged();
-        };
+        workspace.Pages.CollectionChanged += (_, _) => ClearPagesCommand.NotifyCanExecuteChanged();
 
         var showVirtual = settings.Current.ShowVirtualScanner;
         settings.Changed += (_, s) =>
@@ -50,6 +44,8 @@ public sealed partial class ScanViewModel : ObservableObject
         };
     }
 
+    public DocumentWorkspace Workspace { get; }
+
     public ObservableCollection<ScannerInfo> Scanners { get; } = [];
 
     public IReadOnlyList<ScanPreset> Presets { get; } = BuiltInPresets.All;
@@ -61,12 +57,6 @@ public sealed partial class ScanViewModel : ObservableObject
     public ObservableCollection<Choice> SourceChoices { get; } = [];
 
     public IReadOnlyList<PageSize> PageSizes { get; } = PageSize.All;
-
-    public ObservableCollection<PageItem> Pages { get; } = [];
-
-    public bool HasPages => Pages.Count > 0;
-
-    public string PageCountText => Pages.Count == 1 ? "1 page" : $"{Pages.Count} pages";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
@@ -154,9 +144,37 @@ public sealed partial class ScanViewModel : ObservableObject
     partial void OnSelectedScannerChanged(ScannerInfo? value)
     {
         RebuildChoices(value?.Capabilities);
-        if (value is not null && value.Id != _settings.Current.LastScannerId)
+        if (value is null)
+        {
+            return;
+        }
+
+        if (value.Id != _settings.Current.LastScannerId)
         {
             _settings.Update(s => s with { LastScannerId = value.Id });
+        }
+
+        _ = LoadCapabilitiesAsync(value);
+    }
+
+    private async Task LoadCapabilitiesAsync(ScannerInfo scanner)
+    {
+        _capabilitiesCts?.Cancel();
+        var cts = _capabilitiesCts = new CancellationTokenSource();
+        try
+        {
+            var caps = await _scanners.GetCapabilitiesAsync(scanner, cts.Token);
+            if (!cts.IsCancellationRequested && SelectedScanner == scanner && caps != scanner.Capabilities)
+            {
+                RebuildChoices(caps);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Capability probe failed for {Scanner}", scanner.Name);
         }
     }
 
@@ -175,15 +193,14 @@ public sealed partial class ScanViewModel : ObservableObject
     {
         ErrorMessage = null;
         IsBusy = true;
-        _session ??= _sessions.CreateSession();
         var count = 0;
         try
         {
             StatusText = "Scanning…";
-            await foreach (var page in _scanners.ScanAsync(SelectedScanner!, BuildSettings(), _session, cancellationToken))
+            await foreach (var page in _scanners.ScanAsync(SelectedScanner!, BuildSettings(), Workspace.Session, cancellationToken))
             {
                 count++;
-                Pages.Add(PageItem.Create(page, Pages.Count + 1));
+                Workspace.Add(page);
                 StatusText = $"Scanning… {count} page(s) so far";
             }
 
@@ -210,27 +227,18 @@ public sealed partial class ScanViewModel : ObservableObject
         }
     }
 
+    private bool HasPages() => Workspace.HasPages;
+
     [RelayCommand(CanExecute = nameof(HasPages))]
     private void ClearPages()
     {
-        Pages.Clear();
-        if (_session is not null)
-        {
-            _sessions.DeleteSession(_session);
-            _session = null;
-        }
-
+        Workspace.Clear();
         StatusText = "Pages cleared";
     }
 
     [RelayCommand]
-    private void OpenSessionFolder()
-    {
-        if (_session is not null)
-        {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_session.Folder}\"") { UseShellExecute = true });
-        }
-    }
+    private void OpenSessionFolder() =>
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Workspace.Session.Folder}\"") { UseShellExecute = true });
 
     private ScanSettings BuildSettings() => new()
     {
@@ -242,7 +250,7 @@ public sealed partial class ScanViewModel : ObservableObject
 
     private void RebuildChoices(ScannerCapabilities? caps)
     {
-        var current = BuildSettings();
+        var current = SelectedPreset?.Scan is { } presetScan && SelectedDpi is null ? presetScan : BuildSettings();
 
         DpiChoices.Clear();
         foreach (var dpi in caps?.Resolutions ?? [])
@@ -267,25 +275,12 @@ public sealed partial class ScanViewModel : ObservableObject
 
     private void ApplySettings(ScanSettings s)
     {
-        if (_applyingPreset)
-        {
-            return;
-        }
-
-        _applyingPreset = true;
-        try
-        {
-            // Pick the exact value if the scanner supports it, otherwise the closest one.
-            SelectedDpi = DpiChoices.FirstOrDefault(c => (int)c.Value == s.Dpi)
-                ?? DpiChoices.OrderBy(c => Math.Abs((int)c.Value - s.Dpi)).FirstOrDefault();
-            SelectedColor = ColorChoices.FirstOrDefault(c => (ColorMode)c.Value == s.ColorMode) ?? ColorChoices.FirstOrDefault();
-            SelectedSource = SourceChoices.FirstOrDefault(c => (PaperSource)c.Value == s.Source) ?? SourceChoices.FirstOrDefault();
-            SelectedPageSize = PageSizes.FirstOrDefault(p => p.Name == s.PageSize.Name) ?? PageSize.A4;
-        }
-        finally
-        {
-            _applyingPreset = false;
-        }
+        // Pick the exact value if the scanner supports it, otherwise the closest one.
+        SelectedDpi = DpiChoices.FirstOrDefault(c => (int)c.Value == s.Dpi)
+            ?? DpiChoices.OrderBy(c => Math.Abs((int)c.Value - s.Dpi)).FirstOrDefault();
+        SelectedColor = ColorChoices.FirstOrDefault(c => (ColorMode)c.Value == s.ColorMode) ?? ColorChoices.FirstOrDefault();
+        SelectedSource = SourceChoices.FirstOrDefault(c => (PaperSource)c.Value == s.Source) ?? SourceChoices.FirstOrDefault();
+        SelectedPageSize = PageSizes.FirstOrDefault(p => p.Name == s.PageSize.Name) ?? PageSize.A4;
     }
 
     private static string Label(ColorMode mode) => mode switch

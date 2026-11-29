@@ -40,6 +40,9 @@ public sealed class VirtualScannerDriver(VirtualScannerOptions? options = null) 
     public Task<IReadOnlyList<ScannerInfo>> DiscoverAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<ScannerInfo>>([Device]);
 
+    public Task<ScannerCapabilities> GetCapabilitiesAsync(ScannerInfo scanner, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Device.Capabilities);
+
     public async IAsyncEnumerable<ScannedPage> ScanAsync(
         ScannerInfo scanner,
         ScanSettings settings,

@@ -1,31 +1,64 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Media.Imaging;
 using ScanPilot.Core.Scanning;
 
 namespace ScanPilot.App.ViewModels;
 
-/// <summary>A scanned page as shown in the thumbnail strip.</summary>
-public sealed class PageItem
+/// <summary>A page in the workspace. Edits replace the file; the previous versions are kept for undo.</summary>
+public sealed partial class PageItem : ObservableObject
 {
-    private PageItem(ScannedPage page, int number)
+    private readonly Stack<ScannedPage> _history = new();
+
+    public PageItem(ScannedPage page, int number)
     {
         Page = page;
         Number = number;
-        Thumbnail = new BitmapImage
-        {
-            DecodePixelWidth = 240, // decode small: never load full-resolution scans for thumbnails
-            UriSource = new Uri(page.FilePath),
-        };
+        Thumbnail = CreateImage(page.FilePath, 240);
     }
 
-    public ScannedPage Page { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Details))]
+    public partial ScannedPage Page { get; private set; }
 
-    public int Number { get; }
+    [ObservableProperty]
+    public partial BitmapImage Thumbnail { get; private set; }
 
-    public BitmapImage Thumbnail { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Label))]
+    public partial int Number { get; set; }
 
     public string Label => Page.IsBackSide ? $"Page {Number} · back" : $"Page {Number}";
 
-    public string Details => $"{Page.WidthPixels}×{Page.HeightPixels} · {Page.Dpi} dpi";
+    public string Details => $"{Page.WidthPixels}×{Page.HeightPixels} px · {Page.Dpi} dpi";
 
-    public static PageItem Create(ScannedPage page, int number) => new(page, number);
+    public bool CanUndo => _history.Count > 0;
+
+    public void Replace(ScannedPage edited)
+    {
+        _history.Push(Page);
+        SetPage(edited);
+    }
+
+    public void Undo()
+    {
+        if (_history.TryPop(out var previous))
+        {
+            SetPage(previous);
+        }
+    }
+
+    /// <summary>Decodes at a limited width so big scans never load at full resolution on screen.</summary>
+    public static BitmapImage CreateImage(string path, int decodeWidth) => new()
+    {
+        DecodePixelWidth = decodeWidth,
+        UriSource = new Uri(path),
+    };
+
+    private void SetPage(ScannedPage page)
+    {
+        Page = page;
+        Thumbnail = CreateImage(page.FilePath, 240);
+        OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(CanUndo));
+    }
 }

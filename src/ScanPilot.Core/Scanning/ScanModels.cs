@@ -50,6 +50,12 @@ public sealed record ScannerCapabilities(
     IReadOnlyList<ColorMode> ColorModes,
     IReadOnlyList<PaperSource> Sources)
 {
+    /// <summary>Used until the device has been asked: what nearly every scanner supports.</summary>
+    public static ScannerCapabilities CommonDefaults { get; } = new(
+        [100, 150, 200, 300, 600],
+        [ColorMode.Color, ColorMode.Grayscale, ColorMode.BlackWhite],
+        [PaperSource.Flatbed]);
+
     public bool SupportsDuplex => Sources.Contains(PaperSource.FeederDuplex);
 
     public bool SupportsFeeder => Sources.Contains(PaperSource.Feeder) || SupportsDuplex;

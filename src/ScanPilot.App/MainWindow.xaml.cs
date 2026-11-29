@@ -37,6 +37,16 @@ public sealed partial class MainWindow : Window
 
     public nint Handle => WinRT.Interop.WindowNative.GetWindowHandle(this);
 
+    /// <summary>Selects a navigation item by its tag ("scan", "editor", ...).</summary>
+    public void NavigateTo(string tag)
+    {
+        NavView.SelectedItem = tag switch
+        {
+            "editor" => EditorNavItem,
+            _ => ScanNavItem,
+        };
+    }
+
     private void ApplyTheme(AppTheme theme)
     {
         RootGrid.RequestedTheme = theme switch
@@ -63,7 +73,7 @@ public sealed partial class MainWindow : Window
                 ContentFrame.Navigate(typeof(ScanPage), null, transition);
                 break;
             case "editor":
-                ContentFrame.Navigate(typeof(PlaceholderPage), PlaceholderInfo.Editor, transition);
+                ContentFrame.Navigate(typeof(EditorPage), null, transition);
                 break;
             case "library":
                 ContentFrame.Navigate(typeof(PlaceholderPage), PlaceholderInfo.Library, transition);

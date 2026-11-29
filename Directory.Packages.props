@@ -14,6 +14,10 @@
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
     <!-- Imaging -->
     <PackageVersion Include="SkiaSharp" Version="4.158.0" />
+    <!-- Pinned: 6.2.4 is the last MIT release; newer versions are AGPL-3.0 (incompatible with ScanPilot MIT). -->
+    <PackageVersion Include="PDFsharp" Version="6.2.4" />
+    <!-- Pin: PDFsharp brings 8.0.1, which has known vulnerabilities -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Tests -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>

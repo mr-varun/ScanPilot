@@ -2,11 +2,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using ScanPilot.App.Services;
 using ScanPilot.App.ViewModels;
 using ScanPilot.Core;
 using ScanPilot.Core.Scanning;
 using ScanPilot.Core.Settings;
 using ScanPilot.Drivers.Virtual;
+using ScanPilot.Drivers.Wia;
+using ScanPilot.Export;
 using Serilog;
 
 namespace ScanPilot.App;
@@ -80,11 +83,18 @@ public partial class App : Application
         builder.Services.AddSingleton<IScanSessionStore, ScanSessionStore>();
         builder.Services.AddSingleton<IScannerService, ScannerService>();
 
-        // Scanner drivers (WIA, eSCL, TWAIN come in M1+)
+        // Scanner drivers (TWAIN and eSCL come next)
+        builder.Services.AddSingleton<IScannerDriver, WiaScannerDriver>();
         builder.Services.AddSingleton<IScannerDriver>(_ => new VirtualScannerDriver());
 
-        // ViewModels: Scan keeps its pages while you move between pages.
+        // Export
+        builder.Services.AddSingleton<IExportService, ExportService>();
+        builder.Services.AddSingleton<SaveFlow>();
+
+        // Shared pages + ViewModels (Scan and Editor keep their state while you switch pages)
+        builder.Services.AddSingleton<DocumentWorkspace>();
         builder.Services.AddSingleton<ScanViewModel>();
+        builder.Services.AddSingleton<EditorViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
 
         return builder.Build();
