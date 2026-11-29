@@ -5,8 +5,10 @@ using Microsoft.UI.Xaml;
 using ScanPilot.App.Services;
 using ScanPilot.App.ViewModels;
 using ScanPilot.Core;
+using ScanPilot.Core.Presets;
 using ScanPilot.Core.Scanning;
 using ScanPilot.Core.Settings;
+using ScanPilot.Drivers.Escl;
 using ScanPilot.Drivers.Twain;
 using ScanPilot.Drivers.Virtual;
 using ScanPilot.Drivers.Wia;
@@ -29,6 +31,11 @@ public partial class App : Application
         UnhandledException += (_, e) =>
         {
             _logger.LogCritical(e.Exception, "Unhandled UI exception");
+            Log.CloseAndFlush();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            _logger.LogCritical(e.ExceptionObject as Exception, "Fatal unhandled exception");
             Log.CloseAndFlush();
         };
         TaskScheduler.UnobservedTaskException += (_, e) =>
@@ -82,12 +89,16 @@ public partial class App : Application
         builder.Services.AddSingleton(paths);
         builder.Services.AddSingleton<ISettingsService, JsonSettingsService>();
         builder.Services.AddSingleton<IScanSessionStore, ScanSessionStore>();
+        builder.Services.AddSingleton<IPresetService, PresetService>();
         builder.Services.AddSingleton<IScannerService, ScannerService>();
 
         // Scanner drivers (eSCL network scanning comes next)
         builder.Services.AddSingleton<IScannerDriver, WiaScannerDriver>();
         builder.Services.AddSingleton(new TwainDriverOptions());
         builder.Services.AddSingleton<IScannerDriver, TwainScannerDriver>();
+        builder.Services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromMinutes(3) }); // big scans take a while
+        builder.Services.AddSingleton<IEsclDiscovery, DnssdEsclDiscovery>();
+        builder.Services.AddSingleton<IScannerDriver, EsclScannerDriver>();
         builder.Services.AddSingleton<IScannerDriver>(_ => new VirtualScannerDriver(VirtualScannerOptions.FromEnvironment()));
 
         // Export
@@ -98,6 +109,7 @@ public partial class App : Application
         builder.Services.AddSingleton<DocumentWorkspace>();
         builder.Services.AddSingleton<ScanViewModel>();
         builder.Services.AddSingleton<EditorViewModel>();
+        builder.Services.AddSingleton<PresetsViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
 
         return builder.Build();

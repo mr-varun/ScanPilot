@@ -40,6 +40,9 @@ public sealed partial class DocumentWorkspace : ObservableObject
 
     public string PageCountText => Pages.Count == 1 ? "1 page" : $"{Pages.Count} pages";
 
+    /// <summary>Preset used for the latest scan; the Save dialog starts from its output settings.</summary>
+    public ScanPilot.Core.Presets.ScanPreset? LastPreset { get; set; }
+
     /// <summary>The page open in the editor.</summary>
     [ObservableProperty]
     public partial PageItem? Current { get; set; }

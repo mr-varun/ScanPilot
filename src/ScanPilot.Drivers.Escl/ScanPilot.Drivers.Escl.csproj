@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Windows 10 SDK projection is needed for DNS-SD discovery (Windows.Devices.Enumeration). -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RootNamespace>ScanPilot.Drivers.Escl</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ScanPilot.Core\ScanPilot.Core.csproj" />
+    <ProjectReference Include="..\ScanPilot.Imaging\ScanPilot.Imaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScanPilot.Core.Tests" />
+  </ItemGroup>
+</Project>

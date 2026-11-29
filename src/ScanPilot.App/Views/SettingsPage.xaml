@@ -35,6 +35,44 @@
                 </StackPanel>
             </Border>
 
+            <!-- Network scanners -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Network scanners" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Wi-Fi printer-scanners are found automatically. If yours does not appear, add its IP address here (shown on the printer's screen or network report)." />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox PlaceholderText="e.g. 192.168.1.25" Text="{x:Bind ViewModel.NewNetworkScanner, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Network scanner address" />
+                        <Button Grid.Column="1" Content="Add" Command="{x:Bind ViewModel.AddNetworkScannerCommand}" />
+                    </Grid>
+                    <TextBlock Text="{x:Bind ViewModel.NetworkScannerError, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                               TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.NetworkScanners}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Grid ColumnSpacing="8" Margin="0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE839;" FontSize="14" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="2" Tag="{x:Bind}" Click="RemoveNetworkScanner_Click" AutomationProperties.Name="Remove network scanner">
+                                        <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
             <!-- Developer -->
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="8">

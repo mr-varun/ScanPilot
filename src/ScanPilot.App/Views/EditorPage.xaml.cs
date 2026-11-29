@@ -41,12 +41,37 @@ public sealed partial class EditorPage : Page
         Canvas.SetAspect(ViewModel.SelectedAspect.Ratio, page?.WidthPixels ?? 0, page?.HeightPixels ?? 0);
     }
 
-    private async void Save_Click(object sender, RoutedEventArgs e)
-    {
-        var outcome = await App.GetService<SaveFlow>().RunAsync(XamlRoot, ViewModel.Workspace.Pages.ToList(), ViewModel.Workspace.Current);
-        if (outcome is not null)
-        {
-            ViewModel.Notice.Show(outcome);
-        }
-    }
+    private async void PrintSheet_Click(object sender, RoutedEventArgs e) =>
+        await SafeUi.RunAsync(
+            async () =>
+            {
+                if (ViewModel.Workspace.Current?.Page is not { } page)
+                {
+                    return;
+                }
+
+                var options = new PrintSheetViewModel(page.WidthPixels, page.HeightPixels);
+                var dialog = new PrintSheetDialog(options) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme };
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary || options.Capacity == 0)
+                {
+                    return;
+                }
+
+                await ViewModel.CreatePrintSheetAsync(options.BuildLayout(), options.CutLines, options.SelectedPhoto.ShortName);
+            },
+            ViewModel.Notice.ShowError,
+            "make the print sheet");
+
+    private async void Save_Click(object sender, RoutedEventArgs e) =>
+        await SafeUi.RunAsync(
+            async () =>
+            {
+                var outcome = await App.GetService<SaveFlow>().RunAsync(XamlRoot, ViewModel.Workspace.Pages.ToList(), ViewModel.Workspace.Current);
+                if (outcome is not null)
+                {
+                    ViewModel.Notice.Show(outcome);
+                }
+            },
+            ViewModel.Notice.ShowError,
+            "save");
 }

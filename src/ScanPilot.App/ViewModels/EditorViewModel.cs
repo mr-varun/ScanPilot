@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Media.Imaging;
 using ScanPilot.App.Services;
 using ScanPilot.Core.Editing;
+using ScanPilot.Core.Printing;
+using ScanPilot.Core.Scanning;
 using ScanPilot.Imaging;
 using SkiaSharp;
 
@@ -115,6 +117,45 @@ public sealed partial class EditorViewModel : ObservableObject
             var index = Workspace.Pages.IndexOf(page);
             Workspace.Remove(page);
             Workspace.Current = Workspace.Pages.Count == 0 ? null : Workspace.Pages[Math.Min(index, Workspace.Pages.Count - 1)];
+        }
+    }
+
+    /// <summary>Makes a new page with many copies of the current one (passport photo sheet).</summary>
+    public async Task CreatePrintSheetAsync(SheetLayout layout, bool cutLines, string photoName)
+    {
+        if (Workspace.Current is not { } item)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        NotifyCommands();
+        try
+        {
+            var source = item.Page.FilePath;
+            var path = Workspace.Session.NewPagePath(".png");
+            var (width, height) = await Task.Run(() => PrintSheetRenderer.RenderToFile(source, layout, path, cutLines));
+            var sheet = new ScannedPage(0, path, width, height, PrintSheetRenderer.DefaultDpi, ColorMode.Color)
+            {
+                Caption = $"Print sheet · {layout.Count} × {photoName}",
+            };
+            Workspace.Current = Workspace.Add(sheet);
+            Notice.Show(new SaveOutcome(
+                Microsoft.UI.Xaml.Controls.InfoBarSeverity.Success,
+                "Print sheet ready",
+                $"{layout.Count} copies on {layout.Sheet.Name}. Save it as PDF or JPG and print at 100 % (actual size).",
+                null,
+                null));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Print sheet failed");
+            Notice.ShowError("Could not make the print sheet. Details were written to the log file.");
+        }
+        finally
+        {
+            IsBusy = false;
+            NotifyCommands();
         }
     }
 

@@ -100,5 +100,22 @@ public sealed record ScanPreset
     /// <summary>Naming template, e.g. "Scan_{date}_{counter}".</summary>
     public string FileNameTemplate { get; init; } = "Scan_{date}_{counter}";
 
+    /// <summary>Exact output pixel size (online forms), or null to keep the scan size.</summary>
+    public int? ExactWidth { get; init; }
+
+    public int? ExactHeight { get; init; }
+
+    /// <summary>The Save dialog defaults this preset brings.</summary>
+    public Settings.SaveOptions ToSaveOptions() => new()
+    {
+        Format = Format,
+        SizeMode = Size.Mode,
+        TargetKb = Size.MaxBytes is { } max ? (int)Math.Max(1, max / 1024) : 200,
+        UseExactPixelSize = ExactWidth is not null && ExactHeight is not null,
+        ExactWidth = ExactWidth ?? 200,
+        ExactHeight = ExactHeight ?? 230,
+        FileNameTemplate = FileNameTemplate,
+    };
+
     public bool IsBuiltIn { get; init; }
 }

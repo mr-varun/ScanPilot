@@ -69,6 +69,7 @@ public sealed record ScannerInfo(string Id, string Name, ScannerKind Kind, Scann
     {
         ScannerKind.Virtual => $"{Name} (test)",
         ScannerKind.Twain => $"{Name} (TWAIN)",
+        ScannerKind.Escl => $"{Name} (network)",
         _ => Name,
     };
 

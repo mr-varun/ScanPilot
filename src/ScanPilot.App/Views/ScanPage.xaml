@@ -69,6 +69,12 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
+                    <HyperlinkButton Click="SaveAsPreset_Click" AutomationProperties.Name="Save as preset" Padding="4,2">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE734;" FontSize="12" />
+                            <TextBlock Text="Save current settings as preset" />
+                        </StackPanel>
+                    </HyperlinkButton>
                 </StackPanel>
 
                 <!-- Advanced options: hidden by default to keep it simple -->

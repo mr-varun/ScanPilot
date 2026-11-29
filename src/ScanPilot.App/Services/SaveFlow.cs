@@ -13,7 +13,7 @@ namespace ScanPilot.App.Services;
 public sealed record SaveOutcome(InfoBarSeverity Severity, string Title, string Message, string? Folder, string? FirstFile);
 
 /// <summary>Shows the Save dialog and runs the export.</summary>
-public sealed class SaveFlow(IExportService export, ISettingsService settings, ILogger<SaveFlow> logger)
+public sealed class SaveFlow(IExportService export, ISettingsService settings, DocumentWorkspace workspace, ILogger<SaveFlow> logger)
 {
     /// <returns>Null when the user cancelled.</returns>
     public async Task<SaveOutcome?> RunAsync(XamlRoot xamlRoot, IReadOnlyList<PageItem> allPages, PageItem? currentPage)
@@ -23,7 +23,7 @@ public sealed class SaveFlow(IExportService export, ISettingsService settings, I
             return null;
         }
 
-        var vm = new SaveViewModel(settings)
+        var vm = new SaveViewModel(settings, workspace.LastPreset?.ToSaveOptions())
         {
             PageCount = allPages.Count,
             HasCurrentPage = currentPage is not null && allPages.Count > 1,

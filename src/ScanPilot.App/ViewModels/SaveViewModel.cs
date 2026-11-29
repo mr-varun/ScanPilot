@@ -15,10 +15,11 @@ public sealed partial class SaveViewModel : ObservableObject
 
     private readonly ISettingsService _settings;
 
-    public SaveViewModel(ISettingsService settings)
+    /// <param name="defaults">Output settings of the preset used for the scan; null = last used choices.</param>
+    public SaveViewModel(ISettingsService settings, SaveOptions? defaults = null)
     {
         _settings = settings;
-        var last = settings.Current.LastSave;
+        var last = defaults ?? settings.Current.LastSave;
         FormatIndex = Math.Max(0, Array.IndexOf(Formats, last.Format));
         SizeModeIndex = Math.Max(0, Array.IndexOf(Modes, last.SizeMode));
         TargetKb = last.TargetKb;

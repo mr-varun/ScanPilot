@@ -23,6 +23,25 @@ public sealed record AppSettings
 
     /// <summary>Last choices in the Save dialog, so repeated jobs (e.g. passport photos) are one click.</summary>
     public SaveOptions LastSave { get; init; } = new();
+
+    /// <summary>The user's own one-click presets.</summary>
+    public IReadOnlyList<Presets.ScanPreset> CustomPresets { get; init; } = [];
+
+    /// <summary>Network scanners added by IP address (when automatic discovery cannot see them).</summary>
+    public IReadOnlyList<string> ManualNetworkScanners { get; init; } = [];
+
+    public bool Equals(AppSettings? other) =>
+        other is not null
+        && Theme == other.Theme
+        && OutputFolder == other.OutputFolder
+        && DefaultPresetId == other.DefaultPresetId
+        && LastScannerId == other.LastScannerId
+        && ShowVirtualScanner == other.ShowVirtualScanner
+        && LastSave == other.LastSave
+        && CustomPresets.SequenceEqual(other.CustomPresets)
+        && ManualNetworkScanners.SequenceEqual(other.ManualNetworkScanners);
+
+    public override int GetHashCode() => HashCode.Combine(Theme, OutputFolder, DefaultPresetId, LastScannerId, ShowVirtualScanner, LastSave, CustomPresets.Count, ManualNetworkScanners.Count);
 }
 
 public sealed record SaveOptions

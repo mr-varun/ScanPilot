@@ -79,7 +79,7 @@ public sealed partial class MainWindow : Window
                 ContentFrame.Navigate(typeof(PlaceholderPage), PlaceholderInfo.Library, transition);
                 break;
             case "presets":
-                ContentFrame.Navigate(typeof(PlaceholderPage), PlaceholderInfo.Presets, transition);
+                ContentFrame.Navigate(typeof(PresetsPage), null, transition);
                 break;
         }
     }

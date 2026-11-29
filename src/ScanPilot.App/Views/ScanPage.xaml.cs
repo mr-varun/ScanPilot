@@ -42,6 +42,24 @@ public sealed partial class ScanPage : Page
 
     private void ClearAreas_Click(object sender, RoutedEventArgs e) => AreaEditor.ClearAreas();
 
+    private async void SaveAsPreset_Click(object sender, RoutedEventArgs e) =>
+        await SafeUi.RunAsync(
+            async () =>
+            {
+                var name = await TextPrompt.ShowAsync(
+                    XamlRoot,
+                    "Save as preset",
+                    "Preset name (it also keeps your last Save choices: format, size limit, pixel size)",
+                    "My preset",
+                    "Save");
+                if (name is not null)
+                {
+                    ViewModel.SaveCurrentAsPreset(name);
+                }
+            },
+            Notice.ShowError,
+            "save the preset");
+
     private void Edit_Click(object sender, RoutedEventArgs e) => OpenInEditor(PagesGrid.SelectedItem as PageItem);
 
     private void PagesGrid_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e) =>
@@ -54,12 +72,16 @@ public sealed partial class ScanPage : Page
         App.Current.MainWindow?.NavigateTo("editor");
     }
 
-    private async void Save_Click(object sender, RoutedEventArgs e)
-    {
-        var outcome = await App.GetService<SaveFlow>().RunAsync(XamlRoot, ViewModel.Workspace.Pages.ToList(), currentPage: null);
-        if (outcome is not null)
-        {
-            Notice.Show(outcome);
-        }
-    }
+    private async void Save_Click(object sender, RoutedEventArgs e) =>
+        await SafeUi.RunAsync(
+            async () =>
+            {
+                var outcome = await App.GetService<SaveFlow>().RunAsync(XamlRoot, ViewModel.Workspace.Pages.ToList(), currentPage: null);
+                if (outcome is not null)
+                {
+                    Notice.Show(outcome);
+                }
+            },
+            Notice.ShowError,
+            "save");
 }

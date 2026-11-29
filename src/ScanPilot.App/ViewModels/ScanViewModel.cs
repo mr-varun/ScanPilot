@@ -17,6 +17,7 @@ public sealed partial class ScanViewModel : ObservableObject
 {
     private readonly IScannerService _scanners;
     private readonly ISettingsService _settings;
+    private readonly IPresetService _presets;
     private readonly ILogger<ScanViewModel> _logger;
     private bool _initialized;
     private CancellationTokenSource? _capabilitiesCts;
@@ -25,12 +26,16 @@ public sealed partial class ScanViewModel : ObservableObject
         IScannerService scanners,
         DocumentWorkspace workspace,
         ISettingsService settings,
+        IPresetService presets,
         ILogger<ScanViewModel> logger)
     {
         _scanners = scanners;
         Workspace = workspace;
         _settings = settings;
+        _presets = presets;
         _logger = logger;
+        ReloadPresets();
+        presets.Changed += (_, _) => ReloadPresets();
 
         SelectedPageSize = PageSize.A4;
         SelectedAreaShape = CropAspect.Free;
@@ -38,11 +43,13 @@ public sealed partial class ScanViewModel : ObservableObject
         workspace.Pages.CollectionChanged += (_, _) => ClearPagesCommand.NotifyCanExecuteChanged();
 
         var showVirtual = settings.Current.ShowVirtualScanner;
+        var manual = settings.Current.ManualNetworkScanners;
         settings.Changed += (_, s) =>
         {
-            if (s.ShowVirtualScanner != showVirtual)
+            if (s.ShowVirtualScanner != showVirtual || !s.ManualNetworkScanners.SequenceEqual(manual))
             {
                 showVirtual = s.ShowVirtualScanner;
+                manual = s.ManualNetworkScanners;
                 RefreshScannersCommand.Execute(null);
             }
         };
@@ -52,7 +59,31 @@ public sealed partial class ScanViewModel : ObservableObject
 
     public ObservableCollection<ScannerInfo> Scanners { get; } = [];
 
-    public IReadOnlyList<ScanPreset> Presets { get; } = BuiltInPresets.All;
+    public ObservableCollection<ScanPreset> Presets { get; } = [];
+
+    /// <summary>Saves the current scan options (and the last Save choices) as a one-click preset.</summary>
+    public ScanPreset SaveCurrentAsPreset(string name)
+    {
+        var preset = _presets.Add(name, BuildSettings(), _settings.Current.LastSave);
+        SelectedPreset = Presets.FirstOrDefault(p => p.Id == preset.Id) ?? SelectedPreset;
+        StatusText = $"Preset \"{preset.Name}\" saved";
+        return preset;
+    }
+
+    private void ReloadPresets()
+    {
+        var selectedId = SelectedPreset?.Id;
+        Presets.Clear();
+        foreach (var preset in _presets.All)
+        {
+            Presets.Add(preset);
+        }
+
+        if (selectedId is not null)
+        {
+            SelectedPreset = Presets.FirstOrDefault(p => p.Id == selectedId) ?? Presets.FirstOrDefault();
+        }
+    }
 
     public ObservableCollection<Choice> DpiChoices { get; } = [];
 
@@ -252,6 +283,7 @@ public sealed partial class ScanViewModel : ObservableObject
                 }
 
                 StatusText = "Scanning…";
+                Workspace.LastPreset = SelectedPreset;
                 await foreach (var page in _scanners.ScanAsync(SelectedScanner!, BuildSettings(), Workspace.Session, cancellationToken))
                 {
                     count++;
@@ -267,6 +299,7 @@ public sealed partial class ScanViewModel : ObservableObject
     /// <summary>One full scan at the chosen quality, then every box on the preview becomes its own page.</summary>
     private async Task<int> ScanAreasAsync(CancellationToken cancellationToken)
     {
+        Workspace.LastPreset = SelectedPreset;
         var areas = Areas.ToList();
         StatusText = $"Scanning {areas.Count} area(s) in one pass…";
 

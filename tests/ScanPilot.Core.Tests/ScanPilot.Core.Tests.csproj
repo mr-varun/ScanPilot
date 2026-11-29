@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\src\ScanPilot.Drivers.Virtual\ScanPilot.Drivers.Virtual.csproj" />
     <ProjectReference Include="..\..\src\ScanPilot.Drivers.Wia\ScanPilot.Drivers.Wia.csproj" />
     <ProjectReference Include="..\..\src\ScanPilot.Drivers.Twain\ScanPilot.Drivers.Twain.csproj" />
+    <ProjectReference Include="..\..\src\ScanPilot.Drivers.Escl\ScanPilot.Drivers.Escl.csproj" />
     <ProjectReference Include="..\..\src\ScanPilot.Imaging\ScanPilot.Imaging.csproj" />
     <ProjectReference Include="..\..\src\ScanPilot.Export\ScanPilot.Export.csproj" />
   </ItemGroup>
