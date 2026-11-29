@@ -88,7 +88,7 @@ public partial class App : Application
         builder.Services.AddSingleton<IScannerDriver, WiaScannerDriver>();
         builder.Services.AddSingleton(new TwainDriverOptions());
         builder.Services.AddSingleton<IScannerDriver, TwainScannerDriver>();
-        builder.Services.AddSingleton<IScannerDriver>(_ => new VirtualScannerDriver());
+        builder.Services.AddSingleton<IScannerDriver>(_ => new VirtualScannerDriver(VirtualScannerOptions.FromEnvironment()));
 
         // Export
         builder.Services.AddSingleton<IExportService, ExportService>();

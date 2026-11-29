@@ -4,9 +4,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using ScanPilot.App.Services;
+using Microsoft.UI.Xaml.Media.Imaging;
+using ScanPilot.Core.Editing;
 using ScanPilot.Core.Presets;
 using ScanPilot.Core.Scanning;
 using ScanPilot.Core.Settings;
+using ScanPilot.Imaging;
 
 namespace ScanPilot.App.ViewModels;
 
@@ -30,6 +33,7 @@ public sealed partial class ScanViewModel : ObservableObject
         _logger = logger;
 
         SelectedPageSize = PageSize.A4;
+        SelectedAreaShape = CropAspect.Free;
         StatusText = "";
         workspace.Pages.CollectionChanged += (_, _) => ClearPagesCommand.NotifyCanExecuteChanged();
 
@@ -59,7 +63,7 @@ public sealed partial class ScanViewModel : ObservableObject
     public IReadOnlyList<PageSize> PageSizes { get; } = PageSize.All;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(PreviewCommand))]
     [NotifyPropertyChangedFor(nameof(IsTwainScanner))]
     public partial ScannerInfo? SelectedScanner { get; set; }
 
@@ -104,7 +108,46 @@ public sealed partial class ScanViewModel : ObservableObject
     }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PreviewCommand))]
     public partial bool IsBusy { get; set; }
+
+    // ───────────── Preview + boxes ─────────────
+    private ScannedPage? _preview;
+    private ScanSettings? _previewSettings;
+
+    /// <summary>Raised by Auto-detect with the boxes found on the preview.</summary>
+    public event EventHandler<IReadOnlyList<CropRect>>? AreasDetected;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreview), nameof(CanShowPreview))]
+    [NotifyCanExecuteChangedFor(nameof(AutoDetectCommand), nameof(ShowPreviewCommand))]
+    public partial BitmapImage? PreviewImage { get; private set; }
+
+    public bool HasPreview => PreviewImage is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScanButtonText), nameof(CanShowPreview), nameof(IsPagesVisible))]
+    public partial bool IsPreviewVisible { get; set; }
+
+    public bool IsPagesVisible => !IsPreviewVisible;
+
+    /// <summary>"Back to preview" is offered when a preview exists but the pages are shown.</summary>
+    public bool CanShowPreview => HasPreview && !IsPreviewVisible;
+
+    public IReadOnlyList<CropAspect> AreaShapes { get; } = CropAspect.All;
+
+    [ObservableProperty]
+    public partial CropAspect SelectedAreaShape { get; set; }
+
+    public IReadOnlyList<ScanArea> Areas { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScanButtonText))]
+    public partial int AreaCount { get; private set; }
+
+    private bool UsesAreas => IsPreviewVisible && AreaCount > 0 && _preview is not null;
+
+    public string ScanButtonText => UsesAreas ? (AreaCount == 1 ? "Scan 1 area" : $"Scan {AreaCount} areas") : "Scan";
 
     public async Task EnsureInitializedAsync()
     {
@@ -198,24 +241,141 @@ public sealed partial class ScanViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanScan), IncludeCancelCommand = true)]
     private async Task ScanAsync(CancellationToken cancellationToken)
     {
-        ErrorMessage = null;
-        IsBusy = true;
         var count = 0;
-        try
-        {
-            StatusText = "Scanning…";
-            await foreach (var page in _scanners.ScanAsync(SelectedScanner!, BuildSettings(), Workspace.Session, cancellationToken))
+        await RunDeviceJobAsync(
+            async () =>
             {
-                count++;
+                if (UsesAreas)
+                {
+                    count = await ScanAreasAsync(cancellationToken);
+                    return;
+                }
+
+                StatusText = "Scanning…";
+                await foreach (var page in _scanners.ScanAsync(SelectedScanner!, BuildSettings(), Workspace.Session, cancellationToken))
+                {
+                    count++;
+                    Workspace.Add(page);
+                    StatusText = $"Scanning… {count} page(s) so far";
+                }
+
+                StatusText = count == 0 ? "No pages were scanned. Is there paper in the feeder?" : $"Done: {count} page(s) scanned";
+            },
+            onCancel: () => StatusText = count == 0 ? "Scan cancelled" : $"Scan stopped after {count} page(s)");
+    }
+
+    /// <summary>One full scan at the chosen quality, then every box on the preview becomes its own page.</summary>
+    private async Task<int> ScanAreasAsync(CancellationToken cancellationToken)
+    {
+        var areas = Areas.ToList();
+        StatusText = $"Scanning {areas.Count} area(s) in one pass…";
+
+        // Same glass area as the preview, so the boxes line up. The driver window would let the area change.
+        var settings = BuildSettings() with { Source = PaperSource.Flatbed, PageSize = _previewSettings!.PageSize, UseDriverDialog = false };
+        var count = 0;
+        await foreach (var full in _scanners.ScanAsync(SelectedScanner!, settings, Workspace.Session, cancellationToken))
+        {
+            var pages = await Task.Run(() => AreaExtractor.Extract(full, areas, () => Workspace.Session.NewPagePath(".png")), cancellationToken);
+            foreach (var page in pages)
+            {
                 Workspace.Add(page);
-                StatusText = $"Scanning… {count} page(s) so far";
             }
 
-            StatusText = count == 0 ? "No pages were scanned. Is there paper in the feeder?" : $"Done: {count} page(s) scanned";
+            count += pages.Count;
+            TryDelete(full.FilePath);
+        }
+
+        IsPreviewVisible = false; // show the results
+        StatusText = count == 0 ? "Nothing was scanned." : $"Done: {count} page(s) cut from one scan";
+        return count;
+    }
+
+    private bool CanPreview() =>
+        SelectedScanner is not null && SourceChoices.Any(c => (PaperSource)c.Value == PaperSource.Flatbed);
+
+    /// <summary>Quick low-resolution scan of the whole glass to draw boxes on.</summary>
+    [RelayCommand(CanExecute = nameof(CanPreview))]
+    private async Task PreviewAsync(CancellationToken cancellationToken)
+    {
+        await RunDeviceJobAsync(
+            async () =>
+            {
+                StatusText = "Making a quick preview…";
+                var dpis = DpiChoices.Select(c => (int)c.Value).ToList();
+                var dpi = dpis.Where(d => d >= 75).DefaultIfEmpty(dpis.DefaultIfEmpty(100).Min()).Min();
+                var color = ColorChoices.Any(c => (ColorMode)c.Value == ColorMode.Color) ? ColorMode.Color : BuildSettings().ColorMode;
+                var settings = BuildSettings() with { Dpi = dpi, ColorMode = color, Source = PaperSource.Flatbed, UseDriverDialog = false };
+
+                ScannedPage? page = null;
+                await foreach (var p in _scanners.ScanAsync(SelectedScanner!, settings, Workspace.Session, cancellationToken))
+                {
+                    page = p;
+                }
+
+                if (page is null)
+                {
+                    StatusText = "The preview came back empty. Try again.";
+                    return;
+                }
+
+                if (_preview is not null)
+                {
+                    TryDelete(_preview.FilePath);
+                }
+
+                _preview = page;
+                _previewSettings = settings;
+                PreviewImage = PageItem.CreateImage(page.FilePath, Math.Min(1400, page.WidthPixels));
+                IsPreviewVisible = true;
+                StatusText = "Draw a box around each item (or press Auto-detect), then press Scan.";
+            },
+            onCancel: () => StatusText = "Preview cancelled");
+    }
+
+    [RelayCommand(CanExecute = nameof(HasPreview))]
+    private async Task AutoDetectAsync()
+    {
+        if (_preview is null)
+        {
+            return;
+        }
+
+        var path = _preview.FilePath;
+        var found = await Task.Run(() => AreaDetector.Detect(path));
+        AreasDetected?.Invoke(this, found);
+        StatusText = found.Count switch
+        {
+            0 => "Nothing found on the glass. Draw the boxes yourself.",
+            1 => "Found 1 item. Adjust the box if needed, then press Scan.",
+            _ => $"Found {found.Count} items. Adjust the boxes if needed, then press Scan.",
+        };
+    }
+
+    [RelayCommand]
+    private void ClosePreview() => IsPreviewVisible = false;
+
+    [RelayCommand(CanExecute = nameof(HasPreview))]
+    private void ShowPreview() => IsPreviewVisible = true;
+
+    /// <summary>Called by the preview control whenever boxes change.</summary>
+    public void UpdateAreas(IReadOnlyList<ScanArea> areas)
+    {
+        Areas = areas;
+        AreaCount = areas.Count;
+    }
+
+    /// <summary>Shared busy/error handling for anything that talks to the scanner.</summary>
+    private async Task RunDeviceJobAsync(Func<Task> job, Action onCancel)
+    {
+        ErrorMessage = null;
+        IsBusy = true;
+        try
+        {
+            await job();
         }
         catch (OperationCanceledException)
         {
-            StatusText = count == 0 ? "Scan cancelled" : $"Scan stopped after {count} page(s)";
+            onCancel();
         }
         catch (ScannerException ex)
         {
@@ -231,6 +391,17 @@ public sealed partial class ScanViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
         }
     }
 
@@ -279,6 +450,7 @@ public sealed partial class ScanViewModel : ObservableObject
         }
 
         ApplySettings(current);
+        PreviewCommand.NotifyCanExecuteChanged();
     }
 
     private void ApplySettings(ScanSettings s)

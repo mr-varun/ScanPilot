@@ -14,6 +14,26 @@ public sealed record VirtualScannerOptions
 
     /// <summary>Rotates the printed content a little, to exercise deskew later.</summary>
     public float SkewDegrees { get; init; } = 1.5f;
+
+    /// <summary>What lies on the glass for flatbed scans.</summary>
+    public VirtualScene FlatbedScene { get; init; } = VirtualScene.Document;
+
+    /// <summary>Reads SCANPILOT_VIRTUAL_SCENE=photo-signature (handy for trying multi-area scanning).</summary>
+    public static VirtualScannerOptions FromEnvironment() => new()
+    {
+        FlatbedScene = Environment.GetEnvironmentVariable("SCANPILOT_VIRTUAL_SCENE") == "photo-signature"
+            ? VirtualScene.PhotoAndSignature
+            : VirtualScene.Document,
+    };
+}
+
+public enum VirtualScene
+{
+    /// <summary>A full text page.</summary>
+    Document,
+
+    /// <summary>A passport photo and a signature slip lying on an empty glass.</summary>
+    PhotoAndSignature,
 }
 
 /// <summary>
@@ -65,10 +85,74 @@ public sealed class VirtualScannerDriver(VirtualScannerOptions? options = null) 
                 await Task.Delay(_options.PageDelay, cancellationToken).ConfigureAwait(false);
                 index++;
                 var path = session.NewPagePath(".png");
-                var (w, h) = RenderPage(path, settings, index, sheet, back);
+                var (w, h) = settings.Source == PaperSource.Flatbed && _options.FlatbedScene == VirtualScene.PhotoAndSignature
+                    ? RenderPhotoAndSignature(path, settings)
+                    : RenderPage(path, settings, index, sheet, back);
                 yield return new ScannedPage(index, path, w, h, settings.Dpi, settings.ColorMode) { IsBackSide = back };
             }
         }
+    }
+
+    /// <summary>Where the items lie on the glass (normalized), so tests can check detection.</summary>
+    public static (float X, float Y, float W, float H) PhotoBounds(PageSize page) =>
+        (0.12f, 0.08f, 35f / (float)page.WidthMm, 45f / (float)page.HeightMm);
+
+    public static (float X, float Y, float W, float H) SignatureBounds(PageSize page) =>
+        (0.45f, 0.55f, 60f / (float)page.WidthMm, 22f / (float)page.HeightMm);
+
+    /// <summary>The inked part of the signature slip (the white paper itself is invisible on a white lid).</summary>
+    public static (float X, float Y, float W, float H) SignatureInkBounds(PageSize page)
+    {
+        var (x, y, w, h) = SignatureBounds(page);
+        return (x + (0.1f * w), y + (0.25f * h), 0.8f * w, 0.55f * h);
+    }
+
+    private static (int Width, int Height) RenderPhotoAndSignature(string path, ScanSettings settings)
+    {
+        var width = settings.PageSize.WidthPixels(settings.Dpi);
+        var height = settings.PageSize.HeightPixels(settings.Dpi);
+        var colorType = settings.ColorMode == ColorMode.Color ? SKColorType.Rgba8888 : SKColorType.Gray8;
+        using var bitmap = new SKBitmap(new SKImageInfo(width, height, colorType, SKAlphaType.Opaque));
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(new SKColor(252, 252, 250)); // white scanner lid
+
+            // Passport photo: blue backdrop, a face and shoulders.
+            var (px, py, pw, ph) = PhotoBounds(settings.PageSize);
+            var photo = new SKRect(px * width, py * height, (px + pw) * width, (py + ph) * height);
+            using (var backdrop = new SKPaint { Color = new SKColor(70, 120, 190), IsAntialias = true })
+            {
+                canvas.DrawRect(photo, backdrop);
+            }
+
+            using (var skin = new SKPaint { Color = new SKColor(225, 180, 150), IsAntialias = true })
+            using (var shirt = new SKPaint { Color = new SKColor(40, 40, 50), IsAntialias = true })
+            {
+                canvas.DrawOval(photo.MidX, photo.Top + (photo.Height * 0.4f), photo.Width * 0.22f, photo.Height * 0.2f, skin);
+                canvas.DrawRect(photo.Left + (photo.Width * 0.15f), photo.Top + (photo.Height * 0.7f), photo.Width * 0.7f, photo.Height * 0.3f, shirt);
+            }
+
+            // Signature slip: white paper (invisible against the lid) with blue ink.
+            var (sx, sy, sw, sh) = SignatureBounds(settings.PageSize);
+            var slip = new SKRect(sx * width, sy * height, (sx + sw) * width, (sy + sh) * height);
+            using var ink = new SKPaint { Color = new SKColor(20, 40, 140), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(2, width / 400f), StrokeCap = SKStrokeCap.Round };
+            // A wavy scribble from 10 % to 90 % of the slip width, ±25 % of its height.
+            const int segments = 120;
+            for (var i = 0; i < segments; i++)
+            {
+                float X(int k) => slip.Left + (slip.Width * (0.1f + (0.8f * k / segments)));
+                float Y(int k) => slip.MidY - (slip.Height * 0.25f * MathF.Sin(k / (float)segments * 12 * MathF.PI));
+                canvas.DrawLine(X(i), Y(i), X(i + 1), Y(i + 1), ink);
+            }
+
+            canvas.DrawLine(slip.Left + (slip.Width * 0.1f), slip.Bottom - (slip.Height * 0.2f), slip.Right - (slip.Width * 0.1f), slip.Bottom - (slip.Height * 0.2f), ink);
+        }
+
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        using var file = File.Create(path);
+        data.SaveTo(file);
+        return (width, height);
     }
 
     private (int Width, int Height) RenderPage(string path, ScanSettings settings, int index, int sheet, bool back)

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="ScanPilot.App.Controls.AreaCanvas"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="True"
+    KeyDown="UserControl_KeyDown">
+
+    <Grid>
+        <Image x:Name="PreviewImage" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+               SizeChanged="PreviewImage_SizeChanged" />
+
+        <Canvas x:Name="Overlay" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent"
+                PointerPressed="Overlay_PointerPressed" PointerMoved="Overlay_PointerMoved"
+                PointerReleased="Overlay_PointerReleased" PointerCaptureLost="Overlay_PointerCaptureLost"
+                AutomationProperties.Name="Preview: drag to draw a box around each item">
+            <Path x:Name="Shade" Fill="#66000000" IsHitTestVisible="False">
+                <Path.Data>
+                    <GeometryGroup x:Name="ShadeGeometry" FillRule="EvenOdd" />
+                </Path.Data>
+            </Path>
+        </Canvas>
+    </Grid>
+</UserControl>

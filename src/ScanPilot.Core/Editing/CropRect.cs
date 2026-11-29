@@ -26,25 +26,55 @@ public readonly record struct CropRect(double X, double Y, double Width, double 
     }
 }
 
-/// <summary>A crop shape. <see cref="Ratio"/> is width ÷ height, or null for free cropping.</summary>
-public sealed record CropAspect(string Name, double? WidthMm, double? HeightMm)
+/// <summary>
+/// A crop shape. <see cref="Ratio"/> is width ÷ height, or null for free cropping.
+/// <see cref="ShortName"/> labels pages cut out with this shape ("Photo", "Signature").
+/// </summary>
+public sealed record CropAspect(string Name, double? WidthMm, double? HeightMm, string? Short = null)
 {
     public double? Ratio => WidthMm is { } w && HeightMm is { } h ? w / h : null;
 
-    public static CropAspect Free { get; } = new("Free", null, null);
+    public string ShortName => Short ?? Name;
+
+    public static CropAspect Free { get; } = new("Free", null, null, "Area");
 
     public static IReadOnlyList<CropAspect> All { get; } =
     [
         Free,
-        new("Passport photo 3.5 × 4.5 cm", 35, 45),
-        new("Stamp photo 2.5 × 3 cm", 25, 30),
-        new("US / visa photo 2 × 2 in", 50.8, 50.8),
-        new("Square 1 : 1", 1, 1),
-        new("Signature 3.5 × 1.5 cm", 35, 15),
-        new("A4 portrait", 210, 297),
-        new("ID card", 85.6, 54),
-        new("Photo 4 × 6 in", 101.6, 152.4),
+        new("Passport photo 3.5 × 4.5 cm", 35, 45, "Photo"),
+        new("Stamp photo 2.5 × 3 cm", 25, 30, "Stamp photo"),
+        new("US / visa photo 2 × 2 in", 50.8, 50.8, "Visa photo"),
+        new("Square 1 : 1", 1, 1, "Square"),
+        new("Signature 3.5 × 1.5 cm", 35, 15, "Signature"),
+        new("A4 portrait", 210, 297, "A4"),
+        new("ID card", 85.6, 54, "ID card"),
+        new("Photo 4 × 6 in", 101.6, 152.4, "Photo"),
     ];
 
     public override string ToString() => Name;
+
+    /// <summary>
+    /// Names a free-drawn or auto-detected box from its shape: tall small boxes are photos, long thin
+    /// ones signatures, card-shaped ones ID cards, big ones documents. Null when unsure.
+    /// </summary>
+    /// <param name="widthPx">Box width in image pixels (any consistent unit).</param>
+    /// <param name="heightPx">Box height in the same unit.</param>
+    /// <param name="areaFraction">Box area ÷ glass area.</param>
+    public static string? GuessCaption(double widthPx, double heightPx, double areaFraction)
+    {
+        if (widthPx <= 0 || heightPx <= 0)
+        {
+            return null;
+        }
+
+        var ratio = widthPx / heightPx;
+        return ratio switch
+        {
+            _ when areaFraction > 0.25 => "Document",
+            >= 2.0 => "Signature",
+            >= 0.65 and <= 0.92 => "Photo",
+            >= 1.45 and <= 1.75 => "ID card",
+            _ => null,
+        };
+    }
 }

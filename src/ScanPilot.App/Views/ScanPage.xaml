@@ -7,6 +7,7 @@
     xmlns:vm="using:ScanPilot.App.ViewModels"
     xmlns:presets="using:ScanPilot.Core.Presets"
     xmlns:scanning="using:ScanPilot.Core.Scanning"
+    xmlns:controls="using:ScanPilot.App.Controls"
     NavigationCacheMode="Required">
 
     <Grid Padding="24,8,24,24" ColumnSpacing="24">
@@ -96,10 +97,22 @@
                 <!-- Scan / cancel -->
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Button
+                        Height="44"
+                        Command="{x:Bind ViewModel.PreviewCommand}"
+                        ToolTipService.ToolTip="Quick look at the whole glass, then draw boxes around the parts you want"
+                        AutomationProperties.Name="Preview">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE8A3;" FontSize="16" />
+                            <TextBlock Text="Preview" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        Grid.Column="1"
                         HorizontalAlignment="Stretch"
                         Height="44"
                         Style="{StaticResource AccentButtonStyle}"
@@ -107,11 +120,11 @@
                         AutomationProperties.Name="Start scan">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <FontIcon Glyph="&#xE8FE;" FontSize="16" />
-                            <TextBlock Text="Scan" FontSize="16" />
+                            <TextBlock Text="{x:Bind ViewModel.ScanButtonText, Mode=OneWay}" FontSize="16" />
                         </StackPanel>
                     </Button>
                     <Button
-                        Grid.Column="1"
+                        Grid.Column="2"
                         Height="44"
                         Content="Cancel"
                         Command="{x:Bind ViewModel.ScanCancelCommand}"
@@ -132,8 +145,53 @@
             </StackPanel>
         </ScrollViewer>
 
+        <!-- ───────── Right: preview with boxes ───────── -->
+        <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" Padding="0"
+                Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.IsPreviewVisible), Mode=OneWay}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Padding="16,12" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Preview" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    <ComboBox Grid.Column="1" MinWidth="220" ItemsSource="{x:Bind ViewModel.AreaShapes}"
+                              SelectedItem="{x:Bind ViewModel.SelectedAreaShape, Mode=TwoWay}"
+                              ToolTipService.ToolTip="Shape of new boxes (and of the selected box)" AutomationProperties.Name="Box shape" />
+                    <Button Grid.Column="2" Command="{x:Bind ViewModel.AutoDetectCommand}" AutomationProperties.Name="Auto-detect">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE773;" FontSize="14" />
+                            <TextBlock Text="Auto-detect" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Click="ClearAreas_Click" ToolTipService.ToolTip="Remove all boxes" AutomationProperties.Name="Clear boxes">
+                        <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                    </Button>
+                    <Button Grid.Column="4" Command="{x:Bind ViewModel.ClosePreviewCommand}" ToolTipService.ToolTip="Back to scanned pages" AutomationProperties.Name="Close preview">
+                        <FontIcon Glyph="&#xE711;" FontSize="14" />
+                    </Button>
+                </Grid>
+
+                <controls:AreaCanvas x:Name="AreaEditor" Grid.Row="1" Margin="16,0,16,8" />
+
+                <TextBlock Grid.Row="2" Margin="16,0,16,12" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="Drag to draw a box around each item (photo, signature, card…). Drag corners to resize, × or Delete to remove. Press Scan: one full-quality scan, and each box becomes its own page." />
+            </Grid>
+        </Border>
+
         <!-- ───────── Right: scanned pages ───────── -->
-        <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" Padding="0">
+        <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" Padding="0"
+                Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.IsPagesVisible), Mode=OneWay}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -149,7 +207,11 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="{x:Bind ViewModel.Workspace.PageCountText, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="{x:Bind ViewModel.Workspace.PageCountText, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                        <HyperlinkButton Content="Back to preview" Command="{x:Bind ViewModel.ShowPreviewCommand}"
+                                         Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.CanShowPreview), Mode=OneWay}" />
+                    </StackPanel>
                     <Button Grid.Column="1" Command="{x:Bind ViewModel.OpenSessionFolderCommand}" IsEnabled="{x:Bind ViewModel.Workspace.HasPages, Mode=OneWay}"
                             ToolTipService.ToolTip="Show the scanned files" AutomationProperties.Name="Show files">
                         <FontIcon Glyph="&#xE838;" FontSize="14" />

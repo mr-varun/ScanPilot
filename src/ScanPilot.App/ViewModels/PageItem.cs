@@ -27,7 +27,9 @@ public sealed partial class PageItem : ObservableObject
     [NotifyPropertyChangedFor(nameof(Label))]
     public partial int Number { get; set; }
 
-    public string Label => Page.IsBackSide ? $"Page {Number} · back" : $"Page {Number}";
+    public string Label => Page.Caption is { } caption
+        ? $"Page {Number} · {caption}"
+        : Page.IsBackSide ? $"Page {Number} · back" : $"Page {Number}";
 
     public string Details => $"{Page.WidthPixels}×{Page.HeightPixels} px · {Page.Dpi} dpi";
 

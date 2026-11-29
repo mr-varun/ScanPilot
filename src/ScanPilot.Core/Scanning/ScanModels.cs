@@ -100,4 +100,10 @@ public sealed record ScanSettings
 public sealed record ScannedPage(int Index, string FilePath, int WidthPixels, int HeightPixels, int Dpi, ColorMode ColorMode)
 {
     public bool IsBackSide { get; init; }
+
+    /// <summary>What this page is, when known (e.g. "Photo", "Signature" for areas cut from one scan).</summary>
+    public string? Caption { get; init; }
 }
+
+/// <summary>A box drawn on the preview: one area of the glass to turn into its own page.</summary>
+public sealed record ScanArea(Editing.CropRect Rect, string Caption);
