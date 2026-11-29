@@ -72,8 +72,8 @@ Goal: **replace the "scan through Photoshop 7.0" workflow** with one tool that s
 |---|---|---|---|
 | M0 | Foundation | Solution, DI, logging, settings, presets, virtual scanner, app shell, tests, CI | ✅ Done |
 | M1 | First real scan + save | WIA driver, editor (crop with passport/signature shapes, rotate, undo), Save dialog: PDF/JPG/PNG, "under X KB", exact pixel size, DPI in file | ✅ Done (WIA needs real-hardware test) |
-| M2 | TWAIN | 32-bit TWAIN helper process, so existing Photoshop-era scanners work | Next |
-| M3 | MVP | Custom presets, ADF/duplex, eSCL, editor basics, file naming | |
+| M2 | TWAIN | 32-bit + 64-bit TWAIN helper processes (.NET Framework 4.7.2, no install needed), driver-window option, crash isolation | ✅ Done (needs real-hardware test) |
+| M3 | MVP | Passport photo print sheets, custom presets, eSCL network scanners, file naming | Next |
 | M4 | Enhance + edit | Auto-crop/deskew, filters, levels/curves, resize, target-size export, OCR | |
 | M5 | Power features | Library + search, phone scanner, PDF tools, passport/signature tools, automation | |
 | M6 | Release | Velopack installer, auto-update, signing, MSIX/Store | |

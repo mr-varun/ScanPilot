@@ -85,6 +85,11 @@
                         <ComboBox Header="Page size" HorizontalAlignment="Stretch"
                                   ItemsSource="{x:Bind ViewModel.PageSizes}"
                                   SelectedItem="{x:Bind ViewModel.SelectedPageSize, Mode=TwoWay}" />
+                        <StackPanel Spacing="4" Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.IsTwainScanner), Mode=OneWay}">
+                            <ToggleSwitch Header="Use the scanner's own window" IsOn="{x:Bind ViewModel.UseDriverDialog, Mode=TwoWay}" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Text="Opens the scanner maker's settings window, like Photoshop's File → Import. Turn this on if a scan fails with ScanPilot's settings." />
+                        </StackPanel>
                     </StackPanel>
                 </Expander>
 

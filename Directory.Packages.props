@@ -18,6 +18,10 @@
     <PackageVersion Include="PDFsharp" Version="6.2.4" />
     <!-- Pin: PDFsharp brings 8.0.1, which has known vulnerabilities -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <!-- TWAIN helper (.NET Framework 4.7.2, ships with every Windows 10 1809+ / 11) -->
+    <PackageVersion Include="NTwain" Version="3.7.6" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
     <!-- Tests -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>

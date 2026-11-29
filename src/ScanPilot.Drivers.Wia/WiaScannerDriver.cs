@@ -150,22 +150,9 @@ public sealed class WiaScannerDriver(ILogger<WiaScannerDriver> logger) : IScanne
         // WIA gives BMP; store as PNG (lossless, ~5–10× smaller) and gray when gray was asked for.
         var bmpPath = session.NewPagePath(".bmp");
         image.SaveFile(bmpPath);
-        try
-        {
-            using var bitmap = settings.ColorMode == ColorMode.Color ? ImageOps.Load(bmpPath) : ImageOps.LoadGray(bmpPath);
-            if (settings.ColorMode == ColorMode.BlackWhite)
-            {
-                ImageOps.Threshold(bitmap);
-            }
-
-            var pngPath = Path.ChangeExtension(bmpPath, ".png");
-            ImageOps.SavePng(bitmap, pngPath, settings.Dpi);
-            return new ScannedPage(index, pngPath, bitmap.Width, bitmap.Height, settings.Dpi, settings.ColorMode) { IsBackSide = isBack };
-        }
-        finally
-        {
-            File.Delete(bmpPath);
-        }
+        var pngPath = Path.ChangeExtension(bmpPath, ".png");
+        var (width, height) = ImageOps.ImportScan(bmpPath, pngPath, settings.ColorMode, settings.Dpi);
+        return new ScannedPage(index, pngPath, width, height, settings.Dpi, settings.ColorMode) { IsBackSide = isBack };
     }
 
     private void Configure(dynamic item, ScanSettings settings)

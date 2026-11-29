@@ -60,7 +60,14 @@ public sealed partial class ScanViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
+    [NotifyPropertyChangedFor(nameof(IsTwainScanner))]
     public partial ScannerInfo? SelectedScanner { get; set; }
+
+    public bool IsTwainScanner => SelectedScanner?.Kind == ScannerKind.Twain;
+
+    /// <summary>TWAIN only: show the scanner maker's own window instead of ScanPilot's settings.</summary>
+    [ObservableProperty]
+    public partial bool UseDriverDialog { get; set; }
 
     [ObservableProperty]
     public partial ScanPreset? SelectedPreset { get; set; }
@@ -246,6 +253,7 @@ public sealed partial class ScanViewModel : ObservableObject
         ColorMode = SelectedColor?.Value as ColorMode? ?? ColorMode.Grayscale,
         Source = SelectedSource?.Value as PaperSource? ?? PaperSource.Flatbed,
         PageSize = SelectedPageSize,
+        UseDriverDialog = IsTwainScanner && UseDriverDialog,
     };
 
     private void RebuildChoices(ScannerCapabilities? caps)

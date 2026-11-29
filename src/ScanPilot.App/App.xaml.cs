@@ -7,6 +7,7 @@ using ScanPilot.App.ViewModels;
 using ScanPilot.Core;
 using ScanPilot.Core.Scanning;
 using ScanPilot.Core.Settings;
+using ScanPilot.Drivers.Twain;
 using ScanPilot.Drivers.Virtual;
 using ScanPilot.Drivers.Wia;
 using ScanPilot.Export;
@@ -83,8 +84,10 @@ public partial class App : Application
         builder.Services.AddSingleton<IScanSessionStore, ScanSessionStore>();
         builder.Services.AddSingleton<IScannerService, ScannerService>();
 
-        // Scanner drivers (TWAIN and eSCL come next)
+        // Scanner drivers (eSCL network scanning comes next)
         builder.Services.AddSingleton<IScannerDriver, WiaScannerDriver>();
+        builder.Services.AddSingleton(new TwainDriverOptions());
+        builder.Services.AddSingleton<IScannerDriver, TwainScannerDriver>();
         builder.Services.AddSingleton<IScannerDriver>(_ => new VirtualScannerDriver());
 
         // Export

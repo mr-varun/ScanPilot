@@ -64,7 +64,13 @@ public sealed record ScannerCapabilities(
 /// <summary>A device found during discovery.</summary>
 public sealed record ScannerInfo(string Id, string Name, ScannerKind Kind, ScannerCapabilities Capabilities)
 {
-    public string DisplayName => Kind == ScannerKind.Virtual ? $"{Name} (test)" : Name;
+    /// <summary>The same scanner can appear twice (WIA and TWAIN driver), so TWAIN ones are labelled.</summary>
+    public string DisplayName => Kind switch
+    {
+        ScannerKind.Virtual => $"{Name} (test)",
+        ScannerKind.Twain => $"{Name} (TWAIN)",
+        _ => Name,
+    };
 
     public override string ToString() => DisplayName;
 }
@@ -82,6 +88,12 @@ public sealed record ScanSettings
 
     /// <summary>-100..100, 0 = device default.</summary>
     public int Contrast { get; init; }
+
+    /// <summary>
+    /// Show the scanner maker's own settings window (TWAIN), like Photoshop's File → Import.
+    /// Some older drivers only work this way.
+    /// </summary>
+    public bool UseDriverDialog { get; init; }
 }
 
 /// <summary>One acquired page, already written to disk (pages are never held in RAM).</summary>

@@ -2,7 +2,7 @@
 
 A free, open-source scanner app for **Windows 10 and Windows 11**: easy one-click scanning, automatic cleanup, OCR, file size control and PDF tools, all offline.
 
-> Status: **M1 done**: WIA scanning, crop (passport / signature shapes), rotate, and Save as PDF/JPG/PNG with file size control ("under X KB", exact pixel size). TWAIN is next.
+> Status: **M2 done**: WIA and TWAIN scanning (incl. old 32-bit TWAIN drivers), crop (passport / signature shapes), rotate, and Save as PDF/JPG/PNG with file size control ("under X KB", exact pixel size).
 
 ## Build and run
 
@@ -23,6 +23,8 @@ No scanner? The built-in **ScanPilot Virtual Scanner** makes sample pages (you c
 | `src/ScanPilot.Core` | Models, driver interface, scan sessions, presets (with file size rules), settings |
 | `src/ScanPilot.Drivers.Virtual` | Fake scanner for development and tests |
 | `src/ScanPilot.Drivers.Wia` | Windows Image Acquisition (WIA 2.0) driver for USB and network scanners |
+| `src/ScanPilot.Drivers.Twain` | TWAIN driver: starts the helper below and streams pages back |
+| `src/ScanPilot.TwainWorker` | TWAIN helper process (.NET Framework 4.7.2, built as 32-bit and 64-bit; isolates old drivers). Test without a scanner: set `SCANPILOT_TWAIN_FAKE=1` |
 | `src/ScanPilot.Imaging` | Crop, rotate, resize, encode, DPI in JPEG/PNG headers |
 | `src/ScanPilot.Export` | PDF/JPG/PNG export with file size targeting ("under X KB", exact pixel size) |
 | `src/ScanPilot.App` | WinUI 3 desktop app (MVVM) |

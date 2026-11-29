@@ -36,7 +36,10 @@
     <ProjectReference Include="..\ScanPilot.Core\ScanPilot.Core.csproj" />
     <ProjectReference Include="..\ScanPilot.Drivers.Virtual\ScanPilot.Drivers.Virtual.csproj" />
     <ProjectReference Include="..\ScanPilot.Drivers.Wia\ScanPilot.Drivers.Wia.csproj" />
+    <ProjectReference Include="..\ScanPilot.Drivers.Twain\ScanPilot.Drivers.Twain.csproj" />
     <ProjectReference Include="..\ScanPilot.Imaging\ScanPilot.Imaging.csproj" />
     <ProjectReference Include="..\ScanPilot.Export\ScanPilot.Export.csproj" />
   </ItemGroup>
+
+  <Import Project="..\..\build\TwainWorker.targets" />
 </Project>

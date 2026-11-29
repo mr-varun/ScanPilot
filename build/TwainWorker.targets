@@ -1,0 +1,26 @@
+<Project>
+  <!--
+    Builds the TWAIN helper (x86 + x64, .NET Framework 4.7.2) and copies it next to the importing
+    project's output as twain\x86\ and twain\x64\. Imported by the app and the tests.
+    The helper is excluded from the solution build so it is never built twice in parallel.
+  -->
+  <PropertyGroup>
+    <TwainWorkerProject>$(MSBuildThisFileDirectory)..\src\ScanPilot.TwainWorker\ScanPilot.TwainWorker.csproj</TwainWorkerProject>
+    <TwainWorkerBin>$(MSBuildThisFileDirectory)..\src\ScanPilot.TwainWorker\bin\</TwainWorkerBin>
+    <_TwainRemove>Platform;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir</_TwainRemove>
+  </PropertyGroup>
+
+  <Target Name="ScanPilotBuildTwainWorkers" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT'">
+    <!-- Separate global property so restore gets its own evaluation (restore + build in one call is unsupported). -->
+    <MSBuild Projects="$(TwainWorkerProject)" Targets="Restore" Properties="TwainArch=x86;ScanPilotTwainRestore=true" RemoveProperties="$(_TwainRemove)" />
+    <MSBuild Projects="$(TwainWorkerProject)" Targets="Build" Properties="TwainArch=x86;Configuration=$(Configuration)" RemoveProperties="$(_TwainRemove)" />
+    <MSBuild Projects="$(TwainWorkerProject)" Targets="Build" Properties="TwainArch=x64;Configuration=$(Configuration)" RemoveProperties="$(_TwainRemove)" />
+
+    <ItemGroup>
+      <_TwainX86 Include="$(TwainWorkerBin)x86\$(Configuration)\net472\**\*" Exclude="$(TwainWorkerBin)x86\$(Configuration)\net472\**\*.xml" />
+      <_TwainX64 Include="$(TwainWorkerBin)x64\$(Configuration)\net472\**\*" Exclude="$(TwainWorkerBin)x64\$(Configuration)\net472\**\*.xml" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_TwainX86)" DestinationFiles="@(_TwainX86->'$(OutDir)twain\x86\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_TwainX64)" DestinationFiles="@(_TwainX64->'$(OutDir)twain\x64\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

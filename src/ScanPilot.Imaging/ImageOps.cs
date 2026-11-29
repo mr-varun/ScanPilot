@@ -123,4 +123,27 @@ public static class ImageOps
     }
 
     public static void SavePng(SKBitmap bitmap, string path, int dpi) => File.WriteAllBytes(path, EncodePng(bitmap, dpi));
+
+    /// <summary>
+    /// Converts a raw scan (usually a big BMP from WIA/TWAIN) into the session's PNG format: gray when
+    /// gray was asked for, pure B&amp;W for black-and-white. Deletes the source file.
+    /// </summary>
+    public static (int Width, int Height) ImportScan(string sourcePath, string pngPath, ScanPilot.Core.Scanning.ColorMode mode, int dpi)
+    {
+        try
+        {
+            using var bitmap = mode == ScanPilot.Core.Scanning.ColorMode.Color ? Load(sourcePath) : LoadGray(sourcePath);
+            if (mode == ScanPilot.Core.Scanning.ColorMode.BlackWhite)
+            {
+                Threshold(bitmap);
+            }
+
+            SavePng(bitmap, pngPath, dpi);
+            return (bitmap.Width, bitmap.Height);
+        }
+        finally
+        {
+            File.Delete(sourcePath);
+        }
+    }
 }

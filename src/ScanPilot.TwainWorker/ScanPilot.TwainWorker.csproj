@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    TWAIN helper process. Built twice: TwainArch=x86 (old 32-bit drivers, the ones Photoshop 7 uses)
+    and TwainArch=x64 (newer 64-bit drivers). .NET Framework 4.7.2 is part of Windows 10 1809+ and
+    Windows 11, so the helper needs no runtime install. A crashing driver only takes down this process.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <TwainArch Condition="'$(TwainArch)' == ''">x86</TwainArch>
+    <PlatformTarget>$(TwainArch)</PlatformTarget>
+    <!-- One restore serves both builds (the SDK infers win-x86 / win-x64 from PlatformTarget). -->
+    <RuntimeIdentifiers>win-x86;win-x64</RuntimeIdentifiers>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName Condition="'$(TwainArch)' == 'x86'">ScanPilot.TwainWorker32</AssemblyName>
+    <AssemblyName Condition="'$(TwainArch)' == 'x64'">ScanPilot.TwainWorker64</AssemblyName>
+    <RootNamespace>ScanPilot.TwainWorker</RootNamespace>
+    <OutputPath>bin\$(TwainArch)\$(Configuration)\</OutputPath>
+    <IntermediateOutputPath>obj\$(TwainArch)\$(Configuration)\</IntermediateOutputPath>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\ScanPilot.Drivers.Twain\Protocol\TwainProtocol.cs" Link="Protocol\TwainProtocol.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NTwain" />
+    <PackageReference Include="System.Text.Json" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+</Project>
