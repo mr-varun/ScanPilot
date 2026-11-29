@@ -74,8 +74,8 @@ Goal: **replace the "scan through Photoshop 7.0" workflow** with one tool that s
 | M1 | First real scan + save | WIA driver, editor (crop with passport/signature shapes, rotate, undo), Save dialog: PDF/JPG/PNG, "under X KB", exact pixel size, DPI in file | ✅ Done (WIA needs real-hardware test) |
 | M2 | TWAIN | 32-bit + 64-bit TWAIN helper processes (.NET Framework 4.7.2, no install needed), driver-window option, crash isolation | ✅ Done (needs real-hardware test) |
 | M3 | MVP | Preview + multi-area scan (auto-detect), passport photo print sheets, custom presets, eSCL network scanners (auto + by IP) | ✅ Done |
-| M4 | Enhance + edit | Auto-crop/deskew, filters, levels/curves, background whitening, blank-page removal, OCR + searchable PDF | Next |
-| M5 | Power features | Library + search, phone scanner, PDF tools, passport/signature tools, automation | |
+| M4 | Enhance + edit | Straighten (auto-deskew), auto-crop, Adjust panel with live preview (brightness, contrast, color, sharpen, gray, B&W, whiten paper, Auto), blank-page removal, OCR copy text + searchable PDF (Windows OCR) | ✅ Done |
+| M5 | Power features | Library + full-text search, phone as scanner, PDF tools (import, merge), hot folder, command line | Next |
 | M6 | Release | Velopack installer, auto-update, signing, MSIX/Store | |
 
 TWAIN moved ahead of the MVP because today's workflow uses Photoshop 7.0 (File → Import → TWAIN),

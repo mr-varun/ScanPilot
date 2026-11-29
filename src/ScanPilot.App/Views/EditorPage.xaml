@@ -47,8 +47,20 @@
                         <FontIcon.RenderTransform><ScaleTransform ScaleX="-1" /></FontIcon.RenderTransform>
                     </FontIcon>
                 </Button>
+                <Button Command="{x:Bind ViewModel.StraightenCommand}" ToolTipService.ToolTip="Straighten (fix a tilted scan automatically)" AutomationProperties.Name="Straighten">
+                    <FontIcon Glyph="&#xE8B4;" FontSize="14" />
+                </Button>
+                <Button Command="{x:Bind ViewModel.AutoCropCommand}" ToolTipService.ToolTip="Auto-crop to the photo or document on the glass" AutomationProperties.Name="Auto-crop">
+                    <FontIcon Glyph="&#xE7A8;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Button>
+                <Button Command="{x:Bind ViewModel.StartAdjustCommand}" ToolTipService.ToolTip="Brightness, contrast, colors, sharpen, whiten paper" AutomationProperties.Name="Adjust">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE790;" FontSize="14" /><TextBlock Text="Adjust" /></StackPanel>
+                </Button>
+                <Button Command="{x:Bind ViewModel.CopyTextCommand}" ToolTipService.ToolTip="Read the text on this page (OCR) and copy it" AutomationProperties.Name="Copy text">
+                    <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                </Button>
                 <Button Command="{x:Bind ViewModel.UndoCommand}" ToolTipService.ToolTip="Undo last change on this page" AutomationProperties.Name="Undo">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7A7;" FontSize="14" /><TextBlock Text="Undo" /></StackPanel>
+                    <FontIcon Glyph="&#xE7A7;" FontSize="14" />
                 </Button>
                 <Button Command="{x:Bind ViewModel.DeletePageCommand}" ToolTipService.ToolTip="Delete this page" AutomationProperties.Name="Delete page">
                     <FontIcon Glyph="&#xE74D;" FontSize="14" />
@@ -88,7 +100,39 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="150" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+
+            <!-- Adjust panel (live preview on the left) -->
+            <Border Grid.Column="2" Width="280" Style="{StaticResource CardBorderStyle}"
+                    Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.IsAdjusting), Mode=OneWay}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
+                        <Grid>
+                            <TextBlock Text="Adjust" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.AutoAdjustCommand}" AutomationProperties.Name="Auto adjust">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE945;" FontSize="12" /><TextBlock Text="Auto" /></StackPanel>
+                            </Button>
+                        </Grid>
+                        <RadioButtons SelectedIndex="{x:Bind ViewModel.ModeIndex, Mode=TwoWay}" Header="Colors">
+                            <x:String>Original</x:String>
+                            <x:String>Grayscale</x:String>
+                            <x:String>Black &amp; white (smallest files)</x:String>
+                        </RadioButtons>
+                        <ToggleSwitch Header="Whiten paper (clean documents)" IsOn="{x:Bind ViewModel.WhitenBackground, Mode=TwoWay}" />
+                        <Slider Header="Brightness" Minimum="-100" Maximum="100" StepFrequency="1" Value="{x:Bind ViewModel.Brightness, Mode=TwoWay}" />
+                        <Slider Header="Contrast" Minimum="-100" Maximum="100" StepFrequency="1" Value="{x:Bind ViewModel.Contrast, Mode=TwoWay}" />
+                        <Slider Header="Color strength" Minimum="-100" Maximum="100" StepFrequency="1" Value="{x:Bind ViewModel.Saturation, Mode=TwoWay}" />
+                        <Slider Header="Sharpen" Minimum="0" Maximum="100" StepFrequency="1" Value="{x:Bind ViewModel.Sharpen, Mode=TwoWay}" />
+                        <CheckBox Content="Apply to all pages" IsChecked="{x:Bind ViewModel.ApplyToAllPages, Mode=TwoWay}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Style="{StaticResource AccentButtonStyle}" Content="Apply" Command="{x:Bind ViewModel.ApplyAdjustCommand}" AutomationProperties.Name="Apply adjustments" />
+                            <Button Content="Reset" Command="{x:Bind ViewModel.ResetAdjustCommand}" />
+                            <Button Content="Cancel" Command="{x:Bind ViewModel.CancelAdjustCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
 
             <!-- Page strip -->
             <ListView ItemsSource="{x:Bind ViewModel.Workspace.Pages}" SelectedItem="{x:Bind ViewModel.Workspace.Current, Mode=TwoWay}"

@@ -52,7 +52,7 @@ public sealed class ExportService(ILogger<ExportService> logger) : IExportServic
     {
         var lossless = request.Size.IsLossless;
         var usesQuality = !lossless && pages.Pages.Any(p => p.ColorMode != ColorMode.BlackWhite);
-        var fit = SizeFitter.Run(request.Size, (q, s) => BuildPdf(pages, q, s, lossless, ct), usesQuality);
+        var fit = SizeFitter.Run(request.Size, (q, s) => BuildPdf(pages, q, s, lossless, request.Ocr, ct), usesQuality);
 
         var name = FileNamer.NextAvailable(request.OutputFolder, request.FileNameTemplate, now, [""], ".pdf");
         var path = Path.Combine(request.OutputFolder, name + ".pdf");
@@ -105,7 +105,7 @@ public sealed class ExportService(ILogger<ExportService> logger) : IExportServic
         return new ExportResult(files, allFit, minQuality, minScale);
     }
 
-    private static byte[] BuildPdf(PageSource pages, int quality, double scale, bool lossless, CancellationToken ct)
+    private static byte[] BuildPdf(PageSource pages, int quality, double scale, bool lossless, IReadOnlyList<Core.Ocr.OcrResult?>? ocr, CancellationToken ct)
     {
         using var document = new PdfDocument();
         document.Info.Creator = "ScanPilot";
@@ -136,6 +136,10 @@ public sealed class ExportService(ILogger<ExportService> logger) : IExportServic
                 pdfPage.Height = XUnit.FromPoint(heightPt);
                 using var gfx = XGraphics.FromPdfPage(pdfPage);
                 gfx.DrawImage(image, 0, 0, widthPt, heightPt);
+                if (ocr is not null && i < ocr.Count && ocr[i] is { IsEmpty: false } text)
+                {
+                    TextLayer.Draw(gfx, text, widthPt, heightPt);
+                }
             }
 
             using var output = new MemoryStream();

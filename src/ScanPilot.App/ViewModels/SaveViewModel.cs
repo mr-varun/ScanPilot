@@ -27,6 +27,7 @@ public sealed partial class SaveViewModel : ObservableObject
         ExactWidth = last.ExactWidth;
         ExactHeight = last.ExactHeight;
         FileNameTemplate = last.FileNameTemplate;
+        Searchable = last.Searchable;
         OutputFolder = settings.Current.OutputFolder;
     }
 
@@ -36,7 +37,7 @@ public sealed partial class SaveViewModel : ObservableObject
         ["Original (largest, no loss)", "High quality", "Balanced (recommended)", "Small file", "Under a size limit"];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsTargetSize), nameof(FormatHint))]
+    [NotifyPropertyChangedFor(nameof(IsTargetSize), nameof(FormatHint), nameof(ShowSearchable))]
     public partial int FormatIndex { get; set; }
 
     [ObservableProperty]
@@ -85,6 +86,16 @@ public sealed partial class SaveViewModel : ObservableObject
 
     public OutputFormat Format => Formats[Math.Clamp(FormatIndex, 0, Formats.Length - 1)];
 
+    /// <summary>Make PDFs searchable with OCR (only offered when Windows has an OCR language).</summary>
+    [ObservableProperty]
+    public partial bool Searchable { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSearchable))]
+    public partial bool CanMakeSearchable { get; set; }
+
+    public bool ShowSearchable => CanMakeSearchable && Format == OutputFormat.Pdf;
+
     public string FormatHint => Format switch
     {
         OutputFormat.Pdf => "One PDF file with all pages. The size limit applies to the whole file.",
@@ -120,6 +131,7 @@ public sealed partial class SaveViewModel : ObservableObject
             ExactWidth = (int)ValueOr(ExactWidth, 200),
             ExactHeight = (int)ValueOr(ExactHeight, 230),
             FileNameTemplate = string.IsNullOrWhiteSpace(FileNameTemplate) ? "Scan_{date}_{counter}" : FileNameTemplate.Trim(),
+            Searchable = Searchable,
         };
         _settings.Update(s => s with { LastSave = options, OutputFolder = OutputFolder });
     }

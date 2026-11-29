@@ -44,6 +44,10 @@
                            Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
 
+            <ToggleSwitch Header="Searchable PDF (recognize text, so you can search and copy it)"
+                          IsOn="{x:Bind ViewModel.Searchable, Mode=TwoWay}"
+                          Visibility="{x:Bind views:BindHelpers.VisibleWhen(ViewModel.ShowSearchable), Mode=OneWay}" />
+
             <!-- File size control -->
             <StackPanel Spacing="8">
                 <ComboBox Header="File size" HorizontalAlignment="Stretch"

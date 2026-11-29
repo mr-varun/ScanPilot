@@ -18,6 +18,12 @@ public sealed record ExportRequest
 
     /// <summary>Resize every page to exactly this many pixels (e.g. 200 × 230 for a form). Null = keep.</summary>
     public PixelSize? ExactPixelSize { get; init; }
+
+    /// <summary>
+    /// Recognized text per page (same order as <see cref="Pages"/>). When set, PDFs get an invisible text
+    /// layer so they can be searched and copied from.
+    /// </summary>
+    public IReadOnlyList<Core.Ocr.OcrResult?>? Ocr { get; init; }
 }
 
 public sealed record ExportedFile(string Path, long Bytes, int WidthPixels, int HeightPixels, int Dpi);

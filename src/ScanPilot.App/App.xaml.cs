@@ -103,6 +103,7 @@ public partial class App : Application
 
         // Export
         builder.Services.AddSingleton<IExportService, ExportService>();
+        builder.Services.AddSingleton<ScanPilot.Core.Ocr.IOcrService, ScanPilot.Ocr.WindowsOcrService>();
         builder.Services.AddSingleton<SaveFlow>();
 
         // Shared pages + ViewModels (Scan and Editor keep their state while you switch pages)

@@ -40,7 +40,11 @@ public sealed partial class ScanViewModel : ObservableObject
         SelectedPageSize = PageSize.A4;
         SelectedAreaShape = CropAspect.Free;
         StatusText = "";
-        workspace.Pages.CollectionChanged += (_, _) => ClearPagesCommand.NotifyCanExecuteChanged();
+        workspace.Pages.CollectionChanged += (_, _) =>
+        {
+            ClearPagesCommand.NotifyCanExecuteChanged();
+            RemoveBlankPagesCommand.NotifyCanExecuteChanged();
+        };
 
         var showVirtual = settings.Current.ShowVirtualScanner;
         var manual = settings.Current.ManualNetworkScanners;
@@ -445,6 +449,44 @@ public sealed partial class ScanViewModel : ObservableObject
     {
         Workspace.Clear();
         StatusText = "Pages cleared";
+    }
+
+    /// <summary>Drops pages with nothing on them (backs of one-sided sheets in a duplex batch).</summary>
+    [RelayCommand(CanExecute = nameof(HasPages))]
+    private async Task RemoveBlankPagesAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            var pages = Workspace.Pages.ToList();
+            var blank = await Task.Run(() => pages
+                .Where(p =>
+                {
+                    using var bitmap = ImageOps.Load(p.Page.FilePath);
+                    return PageAnalysis.IsBlank(bitmap);
+                })
+                .ToList());
+            foreach (var page in blank)
+            {
+                Workspace.Remove(page);
+            }
+
+            StatusText = blank.Count switch
+            {
+                0 => "No blank pages found",
+                1 => "Removed 1 blank page",
+                _ => $"Removed {blank.Count} blank pages",
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Blank page check failed");
+            ErrorMessage = "Could not check for blank pages. Details were saved to the log file.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]

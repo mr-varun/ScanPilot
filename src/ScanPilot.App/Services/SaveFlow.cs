@@ -13,7 +13,7 @@ namespace ScanPilot.App.Services;
 public sealed record SaveOutcome(InfoBarSeverity Severity, string Title, string Message, string? Folder, string? FirstFile);
 
 /// <summary>Shows the Save dialog and runs the export.</summary>
-public sealed class SaveFlow(IExportService export, ISettingsService settings, DocumentWorkspace workspace, ILogger<SaveFlow> logger)
+public sealed class SaveFlow(IExportService export, ScanPilot.Core.Ocr.IOcrService ocr, ISettingsService settings, DocumentWorkspace workspace, ILogger<SaveFlow> logger)
 {
     /// <returns>Null when the user cancelled.</returns>
     public async Task<SaveOutcome?> RunAsync(XamlRoot xamlRoot, IReadOnlyList<PageItem> allPages, PageItem? currentPage)
@@ -26,6 +26,7 @@ public sealed class SaveFlow(IExportService export, ISettingsService settings, D
         var vm = new SaveViewModel(settings, workspace.LastPreset?.ToSaveOptions())
         {
             PageCount = allPages.Count,
+            CanMakeSearchable = ocr.IsAvailable,
             HasCurrentPage = currentPage is not null && allPages.Count > 1,
             OnlyCurrentPage = currentPage is not null && allPages.Count > 1,
         };
@@ -49,6 +50,18 @@ public sealed class SaveFlow(IExportService export, ISettingsService settings, D
 
         try
         {
+            // Searchable PDF: read the text of every page first (Windows OCR, offline).
+            if (vm.Searchable && vm.Format == OutputFormat.Pdf && ocr.IsAvailable)
+            {
+                var texts = new List<ScanPilot.Core.Ocr.OcrResult?>();
+                foreach (var page in pages)
+                {
+                    texts.Add(await ocr.RecognizeAsync(page.Page.FilePath));
+                }
+
+                request = request with { Ocr = texts };
+            }
+
             var result = await export.ExportAsync(request);
             return Describe(result, request);
         }

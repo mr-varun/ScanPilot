@@ -53,6 +53,9 @@ public sealed record SaveOptions
     public int ExactWidth { get; init; } = 200;
     public int ExactHeight { get; init; } = 230;
     public string FileNameTemplate { get; init; } = "Scan_{date}_{counter}";
+
+    /// <summary>PDFs get an invisible OCR text layer (searchable, copyable).</summary>
+    public bool Searchable { get; init; } = true;
 }
 
 public interface ISettingsService

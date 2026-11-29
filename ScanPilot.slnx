@@ -8,6 +8,7 @@
     <Project Path="src/ScanPilot.Drivers.Wia/ScanPilot.Drivers.Wia.csproj" />
     <Project Path="src/ScanPilot.Export/ScanPilot.Export.csproj" />
     <Project Path="src/ScanPilot.Imaging/ScanPilot.Imaging.csproj" />
+    <Project Path="src/ScanPilot.Ocr/ScanPilot.Ocr.csproj" />
     <!-- Built (x86 + x64) by build/TwainWorker.targets from the app and tests, not by the solution. -->
     <Project Path="src/ScanPilot.TwainWorker/ScanPilot.TwainWorker.csproj">
       <Build Project="false" />

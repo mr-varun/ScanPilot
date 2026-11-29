@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\src\ScanPilot.Drivers.Wia\ScanPilot.Drivers.Wia.csproj" />
     <ProjectReference Include="..\..\src\ScanPilot.Drivers.Twain\ScanPilot.Drivers.Twain.csproj" />
     <ProjectReference Include="..\..\src\ScanPilot.Drivers.Escl\ScanPilot.Drivers.Escl.csproj" />
+    <ProjectReference Include="..\..\src\ScanPilot.Ocr\ScanPilot.Ocr.csproj" />
     <ProjectReference Include="..\..\src\ScanPilot.Imaging\ScanPilot.Imaging.csproj" />
     <ProjectReference Include="..\..\src\ScanPilot.Export\ScanPilot.Export.csproj" />
   </ItemGroup>
